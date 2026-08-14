@@ -23,7 +23,17 @@ export async function GET(request: NextRequest) {
       }
     )
     const { error } = await supabase.auth.exchangeCodeForSession(code)
-    if (!error) return NextResponse.redirect(`${origin}${next}`)
+    if (!error) {
+      // เช็คว่า user ใหม่มั้ย — ดูจาก created_at vs last_sign_in_at
+      const { data: { user } } = await supabase.auth.getUser()
+      const isNewUser = user &&
+        user.created_at &&
+        user.last_sign_in_at &&
+        Math.abs(new Date(user.created_at).getTime() - new Date(user.last_sign_in_at).getTime()) < 10000
+
+      if (isNewUser) return NextResponse.redirect(`${origin}/welcome`)
+      return NextResponse.redirect(`${origin}${next}`)
+    }
   }
 
   return NextResponse.redirect(`${origin}/login?error=auth_failed`)
