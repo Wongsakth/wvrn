@@ -50,7 +50,7 @@ export default function WelcomePage() {
           </div>
 
           {/* CTA */}
-          <a href="/settings/notifications"
+          <a href="/profile?section=notifications"
             style={{ display: 'block', width: '100%', padding: '11px', borderRadius: 10, background: '#06C755', color: 'white', fontSize: 14, fontWeight: 500, textAlign: 'center', textDecoration: 'none', marginBottom: 10 }}>
             เชื่อม LINE เลย
           </a>
