@@ -302,6 +302,7 @@ const [showMap, setShowMap] = useState(false)
     async function loadEvents() {
       setLoading(true)
       try {
+        const todayStr = new Date().toISOString().split('T')[0]
         const { data, error, count } = await sb
           .from('events')
           .select(`
@@ -310,8 +311,10 @@ const [showMap, setShowMap] = useState(false)
             event_artists(artist:artists(id,name,name_en,genres,image_url))
           `, { count: 'exact' })
           .is('deleted_at', null)
+          .eq('status', 'confirmed')
+          .gte('start_date', todayStr)
           .order('start_date', { ascending: true })
-          .limit(5000)
+          .limit(3000)
 
         if (error) throw error
 
