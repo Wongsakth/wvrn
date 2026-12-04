@@ -342,7 +342,7 @@ async function reportPhoto(photoId: string) {
       const decoded = decodeURIComponent(id)
       const isUuid  = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(decoded)
 
-      const select = `*, venue:venues(*, category:venue_categories(id,name,name_th,color)), event_artists(sort_order, is_headliner, start_time, artist:artists(*))`
+      const select = `*, venue:venues(*, category:venue_categories(id,name,name_th,color)), event_artists(sort_order, is_headliner, start_time, end_time, stage, artist:artists(*))`
 
       let data: any = null
 
@@ -366,7 +366,7 @@ async function reportPhoto(photoId: string) {
       // เรียงศิลปินตาม sort_order แล้วแนบ start_time ไปด้วย
       const sortedArtists = [...(data.event_artists ?? [])]
         .sort((a, b) => (a.sort_order ?? 99) - (b.sort_order ?? 99))
-        .map(ea => ({ ...ea.artist, artist_time: ea.start_time, is_headliner: ea.is_headliner }))
+        .map(ea => ({ ...ea.artist, artist_time: ea.start_time, artist_end_time: ea.end_time, artist_stage: ea.stage, is_headliner: ea.is_headliner }))
 
       setEvent({ ...data, artists: sortedArtists })
       loadPhotos(data.id)
@@ -1013,16 +1013,24 @@ function ArtistRow({ artist }: { artist: any }) {
         )}
       </div>
 
-      {/* Time */}
-      {artist.artist_time && (
-        <div className="flex items-center gap-1 shrink-0 px-2 py-1 rounded-lg"
-          style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
-          <Clock size={10} className="text-muted" />
-          <span className="text-[12px] font-medium" style={{ color: 'var(--accent)' }}>
-            {artist.artist_time.slice(0, 5)} น.
+      {/* Stage + Time */}
+      <div className="flex flex-col items-end gap-1 shrink-0">
+        {artist.artist_stage && (
+          <span className="text-[9px] px-1.5 py-0.5 rounded-full font-medium"
+            style={{ background: 'var(--surface-2)', color: 'var(--accent)', border: '1px solid var(--border)' }}>
+            {artist.artist_stage}
           </span>
-        </div>
-      )}
+        )}
+        {artist.artist_time && (
+          <div className="flex items-center gap-1 px-2 py-1 rounded-lg"
+            style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
+            <Clock size={10} className="text-muted" />
+            <span className="text-[12px] font-medium" style={{ color: 'var(--accent)' }}>
+              {artist.artist_time.slice(0, 5)}{artist.artist_end_time ? `–${artist.artist_end_time.slice(0, 5)}` : ' น.'}
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

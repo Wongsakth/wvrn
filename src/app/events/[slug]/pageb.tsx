@@ -87,13 +87,15 @@ function RelatedEventsBanner({ event }: { event: any }) {
 
   return (
     <div className="mb-4 rounded-2xl overflow-hidden cursor-pointer"
-      style={{ border: '1px solid var(--border)', background: 'var(--surface-1)' }}
+      style={{ border: '1.5px solid var(--accent)', boxShadow: '0 2px 16px rgba(212,83,126,.12)' }}
       onClick={() => { window.location.href = `/events/${ev.slug || ev.id}` }}>
 
-      {/* Header label */}
+      {/* Header */}
       <div className="px-4 py-2 flex items-center justify-between"
-        style={{ background: 'var(--surface-2)', borderBottom: '1px solid var(--border)' }}>
-        <span className="text-[10px] font-bold uppercase tracking-widest text-muted">งานที่เกี่ยวข้อง</span>
+        style={{ background: 'linear-gradient(90deg, var(--accent) 0%, #9B3B6A 100%)' }}>
+        <span className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,.9)' }}>
+          🎵 งานที่เกี่ยวข้อง
+        </span>
         {related.length > 1 && (
           <div className="flex items-center gap-1.5">
             {related.map((_, i) => (
@@ -101,8 +103,8 @@ function RelatedEventsBanner({ event }: { event: any }) {
                 onClick={e => { e.stopPropagation(); setAnimating(true); setTimeout(() => { setCur(i); setAnimating(false) }, 350) }}
                 className="rounded-full transition-all duration-300"
                 style={{
-                  width: i === cur ? 16 : 5, height: 5,
-                  background: i === cur ? 'var(--accent)' : 'var(--border)',
+                  width: i === cur ? 18 : 5, height: 5,
+                  background: i === cur ? '#fff' : 'rgba(255,255,255,.4)',
                 }} />
             ))}
           </div>
@@ -112,43 +114,51 @@ function RelatedEventsBanner({ event }: { event: any }) {
       {/* Slide content */}
       <div style={{
         opacity: animating ? 0 : 1,
-        transform: animating ? 'translateX(-10px)' : 'translateX(0)',
+        transform: animating ? 'translateX(-12px)' : 'translateX(0)',
         transition: 'opacity 0.3s ease, transform 0.3s ease',
         display: 'flex', alignItems: 'stretch',
+        background: 'var(--surface-1)', minHeight: 100,
       }}>
         {/* Poster */}
-        {ev.poster_url && (
-          <div style={{ width: 90, flexShrink: 0, overflow: 'hidden' }}>
-            <img src={ev.poster_url} alt={ev.title}
-              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-          </div>
-        )}
+        <div style={{ width: 110, flexShrink: 0, overflow: 'hidden' }}>
+          {ev.poster_url
+            ? <img src={ev.poster_url} alt={ev.title}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+            : <div style={{ width: '100%', height: '100%', background: 'var(--accent-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Music size={28} style={{ color: 'var(--accent)', opacity: .4 }} />
+              </div>
+          }
+        </div>
         {/* Info */}
-        <div style={{ flex: 1, padding: '12px 14px', minWidth: 0 }}>
-          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4, lineHeight: 1.3,
+        <div style={{ flex: 1, padding: '14px 14px', minWidth: 0 }}>
+          <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6, lineHeight: 1.3,
             overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
             {ev.title}
           </p>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', marginBottom: 6 }}>
-            <span style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 3 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3px 10px', marginBottom: 8 }}>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 3 }}>
               <CalendarRange size={11} />
               {format(start, 'd MMM yyyy', { locale: th })}
             </span>
             {ev.venue?.name && (
-              <span style={{ fontSize: 11, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 3 }}>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 3 }}>
                 <MapPin size={11} /> {ev.venue.name}
               </span>
             )}
           </div>
-          <span style={{ fontSize: 12, fontWeight: 600, color: ev.is_free ? '#5DCAA5' : 'var(--accent)' }}>
-            {ev.is_free ? 'ฟรี' : ev.ticket_price_min ? `฿${Number(ev.ticket_price_min).toLocaleString()}` : 'TBA'}
+          <span className="inline-block px-2.5 py-1 rounded-lg text-[12px] font-semibold"
+            style={{
+              background: ev.is_free ? 'rgba(93,202,165,.15)' : 'var(--accent-muted)',
+              color: ev.is_free ? '#5DCAA5' : 'var(--accent)',
+            }}>
+            {ev.is_free ? '🎟 ฟรี' : ev.ticket_price_min ? `฿${Number(ev.ticket_price_min).toLocaleString()}` : 'TBA'}
           </span>
         </div>
-        {/* Date badge */}
+        {/* Date block */}
         <div style={{ flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-          padding: '0 16px', background: 'var(--accent-muted)', borderLeft: '1px solid var(--border)' }}>
-          <span style={{ fontSize: 22, fontWeight: 700, color: 'var(--accent)', lineHeight: 1 }}>{format(start, 'd')}</span>
-          <span style={{ fontSize: 10, color: 'var(--accent)', opacity: .7, textTransform: 'uppercase' }}>{format(start, 'MMM', { locale: th })}</span>
+          padding: '0 18px', background: 'var(--accent-muted)', borderLeft: '1px solid var(--border)' }}>
+          <span style={{ fontSize: 28, fontWeight: 800, color: 'var(--accent)', lineHeight: 1 }}>{format(start, 'd')}</span>
+          <span style={{ fontSize: 11, color: 'var(--accent)', opacity: .8, textTransform: 'uppercase', fontWeight: 600 }}>{format(start, 'MMM', { locale: th })}</span>
         </div>
       </div>
     </div>
