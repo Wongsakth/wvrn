@@ -56,7 +56,7 @@ type Slot = {
 export default function BM2026SchedulePage() {
   const [slots,       setSlots]       = useState<Slot[]>([])
   const [loading,     setLoading]     = useState(true)
-  const [view,        setView]        = useState<'stage' | 'mine'>('stage')
+  const [view,        setView]        = useState<'stage' | 'timeline' | 'mine'>('stage')
   const [activeDay,   setActiveDay]   = useState(0)        // 0 = day1, 1 = day2
   const [activeStage, setActiveStage] = useState<string>('') // '' = all
   const [mySet,       setMySet]       = useState<Set<string>>(new Set())
@@ -257,13 +257,14 @@ export default function BM2026SchedulePage() {
           </div>
 
           {/* View tabs */}
-          <div className="flex gap-2 mb-2">
+          <div className="flex gap-2 mb-2 overflow-x-auto pb-0.5">
             {[
-              { id: 'stage', label: '🎪 ตารางเวที' },
-              { id: 'mine',  label: `⭐ ของฉัน (${mySet.size})` },
+              { id: 'stage',    label: '🎪 ตารางเวที' },
+              { id: 'timeline', label: '⏱ Timeline' },
+              { id: 'mine',     label: `⭐ ของฉัน (${mySet.size})` },
             ].map(t => (
               <button key={t.id} onClick={() => setView(t.id as any)}
-                className="px-3 py-1.5 rounded-full text-[12px] font-medium transition-colors"
+                className="px-3 py-1.5 rounded-full text-[12px] font-medium transition-colors whitespace-nowrap shrink-0"
                 style={{
                   background: view === t.id ? 'var(--accent)' : 'var(--surface-1)',
                   color: view === t.id ? 'white' : 'var(--text-muted)',
@@ -274,8 +275,8 @@ export default function BM2026SchedulePage() {
             ))}
           </div>
 
-          {/* Day tabs (stage view only) */}
-          {view === 'stage' && days.length > 0 && (
+          {/* Day tabs (stage + timeline view) */}
+          {(view === 'stage' || view === 'timeline') && days.length > 0 && (
             <div className="flex gap-2 overflow-x-auto pb-0.5">
               {days.map((d, i) => (
                 <button key={d} onClick={() => { setActiveDay(i); setActiveStage('') }}
@@ -292,8 +293,8 @@ export default function BM2026SchedulePage() {
           )}
         </div>
 
-        {/* Stage filter chips (stage view only) */}
-        {view === 'stage' && stages.length > 0 && (
+        {/* Stage filter chips (stage + timeline view) */}
+        {(view === 'stage' || view === 'timeline') && stages.length > 0 && (
           <div className="max-w-2xl mx-auto px-4 py-2 flex gap-2 overflow-x-auto">
             <button onClick={() => setActiveStage('')}
               className="px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-colors shrink-0"
@@ -331,6 +332,16 @@ export default function BM2026SchedulePage() {
             <Music size={28} className="text-muted animate-pulse" />
             <p className="text-[13px] text-muted">กำลังโหลด lineup...</p>
           </div>
+        ) : view === 'timeline' ? (
+
+          /* ── Timeline View ── */
+          <TimelineView
+            slots={daySlots}
+            stages={activeStage ? stages.filter(s => s === activeStage) : stages}
+            mySet={mySet}
+            onToggle={toggleMy}
+          />
+
         ) : view === 'stage' ? (
 
           /* ── Stage View ── */
@@ -467,6 +478,166 @@ export default function BM2026SchedulePage() {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+// ─── Timeline View ────────────────────────────────────────────────────────────
+const PX_PER_MIN = 1.6
+const TL_START   = 12 * 60  // 12:00
+const TL_END     = 23 * 60  // 23:00
+const COL_W      = 120
+const HDR_H      = 32
+const AXIS_W     = 44
+
+function toMin(t: string) {
+  const [h, m] = t.split(':').map(Number)
+  return h * 60 + m
+}
+
+function timeToY(t: string) {
+  return (toMin(t) - TL_START) * PX_PER_MIN
+}
+
+function durationPx(start: string, end: string) {
+  return Math.max((toMin(end) - toMin(start)) * PX_PER_MIN, 26)
+}
+
+function TimelineView({ slots, stages, mySet, onToggle }: {
+  slots: Slot[]
+  stages: string[]
+  mySet: Set<string>
+  onToggle: (slot: Slot) => void
+}) {
+  const totalH = (TL_END - TL_START) * PX_PER_MIN + HDR_H + 20
+
+  return (
+    <div className="relative overflow-x-auto" style={{ marginLeft: -16, marginRight: -16 }}>
+      <div style={{ display: 'flex', minWidth: AXIS_W + stages.length * (COL_W + 8) + 16 }}>
+
+        {/* Time axis */}
+        <div style={{ width: AXIS_W, flexShrink: 0, position: 'relative', height: totalH }}>
+          {Array.from({ length: 12 }, (_, i) => {
+            const h = 12 + i
+            const y = HDR_H + (h * 60 - TL_START) * PX_PER_MIN
+            return (
+              <div key={h} style={{
+                position: 'absolute', top: y, right: 0,
+                display: 'flex', alignItems: 'center', paddingRight: 8,
+                fontSize: 10, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums',
+              }}>
+                {h}:00
+                <div style={{
+                  position: 'absolute', right: 0, top: 5,
+                  width: 4, height: 1, background: 'var(--border)',
+                }} />
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Stage columns */}
+        <div style={{ display: 'flex', gap: 8, padding: '0 16px 8px 0' }}>
+          {stages.map(stageName => {
+            const c = stageColor(stageName)
+            const stageSlots = slots.filter(s => s.stage === stageName)
+              .sort((a, b) => a.start_time.localeCompare(b.start_time))
+
+            return (
+              <div key={stageName} style={{ width: COL_W, flexShrink: 0, position: 'relative', height: totalH }}>
+                {/* Stage header */}
+                <div style={{
+                  height: HDR_H, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  background: c.bg, color: c.text, borderRadius: '8px 8px 0 0',
+                  fontSize: 10, fontWeight: 700, textAlign: 'center',
+                  position: 'sticky', top: 0, zIndex: 10,
+                  border: `1px solid ${c.border}`,
+                }}>
+                  {stageName}
+                </div>
+
+                {/* Hour grid lines */}
+                {Array.from({ length: 12 }, (_, i) => {
+                  const h = 12 + i
+                  const y = HDR_H + (h * 60 - TL_START) * PX_PER_MIN
+                  return (
+                    <div key={h} style={{
+                      position: 'absolute', left: 0, right: 0, top: y,
+                      height: 1, background: 'var(--border)', opacity: 0.4,
+                    }} />
+                  )
+                })}
+
+                {/* Slot cards */}
+                {stageSlots.map(slot => {
+                  const isMy = mySet.has(`${slot.event_id}|${slot.artist_id}`)
+                  const slotH = slot.end_time ? durationPx(slot.start_time, slot.end_time) : 44
+                  const y = HDR_H + timeToY(slot.start_time)
+
+                  // detect overlap with other slots in same stage
+                  const overlaps = stageSlots.some(other =>
+                    other.artist_id !== slot.artist_id &&
+                    toMin(other.start_time) < toMin(slot.end_time || slot.start_time) &&
+                    toMin(other.end_time || other.start_time) > toMin(slot.start_time)
+                  )
+
+                  return (
+                    <div
+                      key={`${slot.event_id}-${slot.artist_id}`}
+                      onClick={() => onToggle(slot)}
+                      style={{
+                        position: 'absolute',
+                        top: y, left: 2, right: 2,
+                        height: slotH,
+                        background: c.bg,
+                        color: c.text,
+                        borderRadius: 8,
+                        border: `1.5px solid ${isMy ? c.text : c.border}`,
+                        padding: '5px 7px',
+                        cursor: 'pointer',
+                        overflow: 'hidden',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 1,
+                        boxShadow: isMy ? `0 0 0 1px ${c.text}` : 'none',
+                        zIndex: isMy ? 2 : 1,
+                      }}
+                    >
+                      {/* overlap indicator */}
+                      {overlaps && (
+                        <div style={{
+                          position: 'absolute', left: 0, top: 0, bottom: 0,
+                          width: 3, background: 'var(--accent)',
+                          borderRadius: '8px 0 0 8px',
+                        }} />
+                      )}
+
+                      <div style={{
+                        fontSize: 10, fontWeight: 700, lineHeight: 1.3,
+                        display: '-webkit-box', WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical', overflow: 'hidden',
+                        paddingLeft: overlaps ? 4 : 0,
+                      }}>
+                        {slot.is_headliner ? '★ ' : ''}{slot.artist_name}
+                      </div>
+                      {slotH > 36 && (
+                        <div style={{ fontSize: 9, opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>
+                          {slot.start_time}{slot.end_time ? `–${slot.end_time}` : ''}
+                        </div>
+                      )}
+                      {slotH > 50 && (
+                        <div style={{ fontSize: 12, marginTop: 2 }}>
+                          {isMy ? '⭐' : '☆'}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })}
+        </div>
+      </div>
     </div>
   )
 }
