@@ -500,7 +500,9 @@ function timeToY(t: string) {
 }
 
 function durationPx(start: string, end: string) {
-  return Math.max((toMin(end) - toMin(start)) * PX_PER_MIN, 44)
+  let mins = toMin(end) - toMin(start)
+  if (mins <= 0) mins += 24 * 60   // ข้ามเที่ยงคืน
+  return Math.max(mins * PX_PER_MIN, 44)
 }
 
 function TimelineView({ slots, stages, mySet, onToggle }: {
@@ -573,9 +575,10 @@ function TimelineView({ slots, stages, mySet, onToggle }: {
                   const isMy = mySet.has(`${slot.event_id}|${slot.artist_id}`)
                   const rawH = slot.end_time ? durationPx(slot.start_time, slot.end_time) : 44
                   const y = HDR_H + timeToY(slot.start_time)
-                  // clamp ไม่ให้ล้นขอบล่าง
-                  const maxH = (TL_END - TL_START) * PX_PER_MIN - (y - HDR_H)
-                  const slotH = Math.min(rawH, Math.max(maxH, 44))
+                  // clamp ไม่ให้ล้นขอบล่าง แต่ minimum 44px เสมอ
+                  const bottomLimit = (TL_END - TL_START) * PX_PER_MIN
+                  const maxAvail = bottomLimit - (y - HDR_H)
+                  const slotH = maxAvail < 44 ? 44 : Math.min(rawH, maxAvail)
 
                   // detect overlap with other slots in same stage
                   const overlaps = stageSlots.some(other =>
@@ -596,12 +599,13 @@ function TimelineView({ slots, stages, mySet, onToggle }: {
                         color: c.text,
                         borderRadius: 8,
                         border: `1.5px solid ${isMy ? c.text : c.border}`,
-                        padding: '5px 7px',
+                        padding: '4px 6px 4px 6px',
                         cursor: 'pointer',
                         overflow: 'hidden',
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: 1,
+                        justifyContent: 'flex-start',
+                        gap: 2,
                         boxShadow: isMy ? `0 0 0 1px ${c.text}` : 'none',
                         zIndex: isMy ? 2 : 1,
                       }}
@@ -615,18 +619,25 @@ function TimelineView({ slots, stages, mySet, onToggle }: {
                         }} />
                       )}
 
+                      {/* name — always visible, never clipped by flex */}
                       <div style={{
-                        fontSize: 10, fontWeight: 700, lineHeight: 1.3,
-                        display: '-webkit-box', WebkitLineClamp: 2,
-                        WebkitBoxOrient: 'vertical', overflow: 'hidden',
+                        fontSize: 10, fontWeight: 700, lineHeight: 1.25,
+                        overflow: 'hidden',
+                        display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
                         paddingLeft: overlaps ? 5 : 0,
+                        flexShrink: 0,
                       }}>
                         {slot.is_headliner ? '★ ' : ''}{slot.artist_name}
                       </div>
-                      <div style={{ fontSize: 9, opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>
+                      {/* time */}
+                      <div style={{
+                        fontSize: 9, opacity: 0.75,
+                        fontVariantNumeric: 'tabular-nums', flexShrink: 0,
+                      }}>
                         {slot.start_time}{slot.end_time ? `–${slot.end_time}` : ''}
                       </div>
-                      <div style={{ fontSize: 11, marginTop: 'auto' }}>
+                      {/* star — push to bottom */}
+                      <div style={{ fontSize: 11, marginTop: 'auto', flexShrink: 0 }}>
                         {isMy ? '⭐' : '☆'}
                       </div>
                     </div>
