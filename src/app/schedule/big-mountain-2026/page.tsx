@@ -636,10 +636,12 @@ function TimelineView({ slots, stages, mySet, onToggle }: {
                       }}>
                         {slot.start_time}{slot.end_time ? `–${slot.end_time}` : ''}
                       </div>
-                      {/* star — push to bottom */}
-                      <div style={{ fontSize: 11, marginTop: 'auto', flexShrink: 0 }}>
-                        {isMy ? '⭐' : '☆'}
-                      </div>
+                      {/* star — only when enough room */}
+                      {slotH >= 68 && (
+                        <div style={{ fontSize: 11, flexShrink: 0 }}>
+                          {isMy ? '⭐' : '☆'}
+                        </div>
+                      )}
                     </div>
                   )
                 })}
