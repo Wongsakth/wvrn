@@ -500,7 +500,7 @@ function timeToY(t: string) {
 }
 
 function durationPx(start: string, end: string) {
-  return Math.max((toMin(end) - toMin(start)) * PX_PER_MIN, 26)
+  return Math.max((toMin(end) - toMin(start)) * PX_PER_MIN, 44)
 }
 
 function TimelineView({ slots, stages, mySet, onToggle }: {
@@ -571,8 +571,11 @@ function TimelineView({ slots, stages, mySet, onToggle }: {
                 {/* Slot cards */}
                 {stageSlots.map(slot => {
                   const isMy = mySet.has(`${slot.event_id}|${slot.artist_id}`)
-                  const slotH = slot.end_time ? durationPx(slot.start_time, slot.end_time) : 44
+                  const rawH = slot.end_time ? durationPx(slot.start_time, slot.end_time) : 44
                   const y = HDR_H + timeToY(slot.start_time)
+                  // clamp ไม่ให้ล้นขอบล่าง
+                  const maxH = (TL_END - TL_START) * PX_PER_MIN - (y - HDR_H)
+                  const slotH = Math.min(rawH, Math.max(maxH, 44))
 
                   // detect overlap with other slots in same stage
                   const overlaps = stageSlots.some(other =>
@@ -616,20 +619,16 @@ function TimelineView({ slots, stages, mySet, onToggle }: {
                         fontSize: 10, fontWeight: 700, lineHeight: 1.3,
                         display: '-webkit-box', WebkitLineClamp: 2,
                         WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                        paddingLeft: overlaps ? 4 : 0,
+                        paddingLeft: overlaps ? 5 : 0,
                       }}>
                         {slot.is_headliner ? '★ ' : ''}{slot.artist_name}
                       </div>
-                      {slotH > 36 && (
-                        <div style={{ fontSize: 9, opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>
-                          {slot.start_time}{slot.end_time ? `–${slot.end_time}` : ''}
-                        </div>
-                      )}
-                      {slotH > 50 && (
-                        <div style={{ fontSize: 12, marginTop: 2 }}>
-                          {isMy ? '⭐' : '☆'}
-                        </div>
-                      )}
+                      <div style={{ fontSize: 9, opacity: 0.7, fontVariantNumeric: 'tabular-nums' }}>
+                        {slot.start_time}{slot.end_time ? `–${slot.end_time}` : ''}
+                      </div>
+                      <div style={{ fontSize: 11, marginTop: 'auto' }}>
+                        {isMy ? '⭐' : '☆'}
+                      </div>
                     </div>
                   )
                 })}
