@@ -4,6 +4,7 @@ import matter from 'gray-matter'
 import { MDXRemote } from 'next-mdx-remote/rsc'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import ShareButtons from '@/components/blog/ShareButtons'
 
@@ -19,10 +20,10 @@ function getPost(slug: string) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = getPost(params.slug)
-  if (!post) return { title: 'ไม่พบบทความ | WVRN' }
+  if (!post) return { title: 'ไม่พบบทความ', robots: { index: false } }
   const url = `https://www.wvrn.app/blog/${params.slug}`
   return {
-    title:       `${post.data.title} | WVRN`,
+    title:       post.data.title, // layout หลักเติม " | WVRN" ให้เอง
     description: post.data.description ?? '',
     alternates: {
       canonical: url,
@@ -58,19 +59,26 @@ export async function generateStaticParams() {
 export default function BlogPost({ params }: Props) {
   const post = getPost(params.slug)
 
-  if (!post) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--surface-0)' }}>
-        <div className="text-center">
-          <p className="text-[16px] text-primary mb-4">ไม่พบบทความ</p>
-          <Link href="/blog" className="btn-accent text-[13px] py-2 px-5">กลับไปบทความ</Link>
-        </div>
-      </div>
-    )
+  if (!post) notFound()
+
+  const url = `https://www.wvrn.app/blog/${params.slug}`
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: post.data.title,
+    description: post.data.description ?? '',
+    inLanguage: 'th',
+    ...(post.data.date ? { datePublished: String(post.data.date), dateModified: String(post.data.date) } : {}),
+    image: post.data.cover || 'https://www.wvrn.app/logo.png',
+    mainEntityOfPage: url,
+    author: { '@type': 'Organization', name: 'WVRN' },
+    publisher: { '@type': 'Organization', name: 'WVRN', url: 'https://www.wvrn.app' },
   }
 
   return (
     <div className="min-h-screen pb-24 md:pb-8" style={{ background: 'var(--surface-0)' }}>
+      <script type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <div className="max-w-screen-md mx-auto px-4 sm:px-6 py-8">
 
         <Link href="/blog"

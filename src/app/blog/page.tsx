@@ -6,7 +6,8 @@ import type { Metadata } from 'next'
 import Navbar from '@/components/layout/Navbar'
 
 export const metadata: Metadata = {
-  title: 'บทความคอนเสิร์ต | WVRN',
+  title: 'บทความคอนเสิร์ต',
+  alternates: { canonical: '/blog' },
   description: 'รวมบทความ ข่าวสาร และคู่มือคอนเสิร์ตและงานดนตรีในไทย',
 }
 

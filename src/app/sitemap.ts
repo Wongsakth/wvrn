@@ -1,6 +1,9 @@
 // src/app/sitemap.ts
 // @ts-nocheck
 import { MetadataRoute } from 'next'
+import fs from 'fs'
+import path from 'path'
+import matter from 'gray-matter'
 import { createServerClient } from '@/lib/supabase-server'
 
 // สร้างใหม่ทุก 1 ชม. (ไม่ใช่ค้างตั้งแต่ build)
@@ -27,8 +30,29 @@ async function fetchAll(sb, table: string, columns: string, opts: { indexableOnl
   return rows
 }
 
+// บทความบล็อก: src/content/posts/*.mdx (ใช้ date ใน frontmatter เป็น lastModified)
+function getPosts() {
+  try {
+    const dir = path.join(process.cwd(), 'src/content/posts')
+    if (!fs.existsSync(dir)) return []
+    return fs
+      .readdirSync(dir)
+      .filter(f => f.endsWith('.mdx'))
+      .map(f => {
+        const { data } = matter(fs.readFileSync(path.join(dir, f), 'utf-8'))
+        const d = data.date ? new Date(data.date) : null
+        return { slug: f.replace(/\.mdx$/, ''), date: d && !isNaN(d.getTime()) ? d : undefined }
+      })
+  } catch (e) {
+    console.error('[sitemap] posts failed:', e)
+    return []
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const sb = createServerClient()
+  const posts = getPosts()
+  console.log(`[sitemap] posts: ${posts.length} files`)
 
   const [events, artists, venues] = await Promise.all([
     fetchAll(sb, 'events', 'slug, updated_at', { indexableOnly: true }),
@@ -42,12 +66,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/artists`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
     { url: `${BASE}/venues`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
     { url: `${BASE}/schedule/big-mountain-2026`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.8 },
+    { url: `${BASE}/blog`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.7 },
   ]
 
   const u = (path: string, slug: string) => `${BASE}/${path}/${encodeURIComponent(slug)}`
 
   return [
     ...staticPages,
+    ...posts.map(p => ({
+      url: `${BASE}/blog/${encodeURIComponent(p.slug)}`,
+      ...(p.date ? { lastModified: p.date } : {}),
+      changeFrequency: 'monthly' as const,
+      priority: 0.7,
+    })),
     ...events.map(e => ({
       url: u('events', e.slug),
       lastModified: new Date(e.updated_at || Date.now()),
