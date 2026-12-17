@@ -23,11 +23,14 @@ if (dry) process.exit(0)
 
 for (let i = 0; i < urls.length; i += 10000) {
   const batch = urls.slice(i, i + 10000)
-  const res = await fetch('https://api.indexnow.org/indexnow', {
+  const ENDPOINT = process.env.INDEXNOW_ENDPOINT || 'https://api.indexnow.org/indexnow'
+  const res = await fetch(ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json; charset=utf-8' },
     body: JSON.stringify({ host: HOST, key: KEY, keyLocation: KEY_LOCATION, urlList: batch }),
   })
   // 200 = รับแล้ว, 202 = รับแล้วรอตรวจ key, 400/422 = ข้อมูลผิด, 403 = key ไม่ตรง, 429 = ส่งถี่เกิน
   console.log(`batch ${i / 10000 + 1}: HTTP ${res.status} (${batch.length} URLs)`)
+  const body = await res.text()
+  if (body) console.log('ข้อความจากเซิร์ฟเวอร์:', body.slice(0, 500))
 }

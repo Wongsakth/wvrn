@@ -2,7 +2,8 @@
 // Server Component — fetch data ฝั่ง server เพื่อ SEO
 
 import { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
+import { cache } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import VenueDetailClient from './VenueDetailClient'
 
@@ -13,19 +14,20 @@ function getSupabase() {
   )
 }
 
-async function getVenue(slug: string) {
+const getVenue = cache(async (slug: string) => {
   const sb = getSupabase()
   const decoded = decodeURIComponent(slug)
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(decoded)
   const { data } = isUuid
     ? await sb.from('venues').select('*').eq('id', decoded).single()
     : await sb.from('venues').select('*').eq('slug', decoded).single()
+  if (!data || data.deleted_at) return null
   return data
-}
+})
 
-async function getUpcomingEvents(venueId: string) {
+const getUpcomingEvents = cache(async (venueId: string) => {
   const sb = getSupabase()
-  const today = new Date().toISOString().slice(0, 10)
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
   const { data } = await sb
     .from('events')
     .select('id,title,slug,start_date,end_date,start_time,is_free,ticket_price_min,ticket_price_max,ticket_url,poster_url,status,event_artists(artist:artists(id,name,slug,image_url))')
@@ -37,25 +39,27 @@ async function getUpcomingEvents(venueId: string) {
     ...ev,
     artists: ev.event_artists?.map((ea: any) => ea.artist).filter(Boolean) ?? [],
   }))
-}
+})
+
+const encSlug = (x: any) => encodeURIComponent(x.slug || x.id)
 
 // ─── generateMetadata ─────────────────────────────────────
 export async function generateMetadata(
   { params }: { params: { slug: string } }
 ): Promise<Metadata> {
   const venue = await getVenue(params.slug)
-  if (!venue) return { title: 'ไม่พบสถานที่ | WVRN' }
+  if (!venue) return { title: 'ไม่พบสถานที่', robots: { index: false, follow: false } }
 
   const events = await getUpcomingEvents(venue.id)
   const upcomingCount = events.length
 
-  const title = `${venue.name} คอนเสิร์ต ${new Date().getFullYear() + 543} | WVRN`
+  const title = `${venue.name} คอนเสิร์ต ${new Date().getFullYear() + 543}` // root layout เติม " | WVRN" ให้เอง
   const description = upcomingCount > 0
     ? `${venue.name} มีคอนเสิร์ตและงานดนตรีที่กำลังจะมาถึง ${upcomingCount} งาน ดูรายละเอียดและซื้อบัตรได้ที่ WVRN`
     : `ดูคอนเสิร์ตและงานดนตรีทั้งหมดที่ ${venue.name}${venue.province ? ' ' + venue.province : ''} ที่ WVRN`
 
-  const canonical = `https://www.wvrn.app/venues/${params.slug}`
-  const ogImage = venue.image_url || 'https://www.wvrn.app/og-default.jpg'
+  const canonical = `/venues/${encSlug(venue)}` // relative → metadataBase, ใช้ slug จริงเสมอ
+  const ogImage = venue.image_url || '/logo.png'
 
   return {
     title,
@@ -76,7 +80,7 @@ function VenueJsonLd({ venue, events }: { venue: any; events: any[] }) {
     '@context': 'https://schema.org',
     '@type': 'MusicVenue',
     name: venue.name,
-    url: `https://www.wvrn.app/venues/${venue.slug || venue.id}`,
+    url: `https://www.wvrn.app/venues/${encSlug(venue)}`,
     ...(venue.address && {
       address: {
         '@type': 'PostalAddress',
@@ -92,13 +96,13 @@ function VenueJsonLd({ venue, events }: { venue: any; events: any[] }) {
 
   if (events.length > 0) {
     jsonLd.event = events.slice(0, 10).map((ev: any) => {
-      const eventUrl = `https://www.wvrn.app/events/${ev.slug || ev.id}`
+      const eventUrl = `https://www.wvrn.app/events/${encodeURIComponent(ev.slug || ev.id)}`
       const ticketUrl = ev.ticket_url || eventUrl
 
       const entry: any = {
         '@type': 'MusicEvent',
         name: ev.title,
-        startDate: ev.start_time ? `${ev.start_date}T${ev.start_time}` : ev.start_date,
+        startDate: ev.start_time ? `${ev.start_date}T${ev.start_time}+07:00` : ev.start_date,
         endDate: ev.end_date || ev.start_date,
         eventStatus: 'https://schema.org/EventScheduled',
         eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
@@ -115,11 +119,6 @@ function VenueJsonLd({ venue, events }: { venue: any; events: any[] }) {
             addressCountry: 'TH',
           },
         },
-        organizer: {
-          '@type': 'Organization',
-          name: 'WVRN',
-          url: 'https://www.wvrn.app',
-        },
         offers: {
           '@type': 'Offer',
           url: ticketUrl,
@@ -133,7 +132,7 @@ function VenueJsonLd({ venue, events }: { venue: any; events: any[] }) {
         entry.performer = ev.artists.map((a: any) => ({
           '@type': 'MusicGroup',
           name: a.name,
-          url: `https://www.wvrn.app/artists/${a.slug || a.id}`,
+          url: `https://www.wvrn.app/artists/${encodeURIComponent(a.slug || a.id)}`,
         }))
       }
 
@@ -146,7 +145,7 @@ function VenueJsonLd({ venue, events }: { venue: any; events: any[] }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
     />
   )
 }
@@ -157,6 +156,9 @@ export default async function VenueDetailPage(
 ) {
   const venue = await getVenue(params.slug)
   if (!venue) notFound()
+  if (venue.slug && decodeURIComponent(params.slug) !== venue.slug) {
+    permanentRedirect(`/venues/${encodeURIComponent(venue.slug)}`) // uuid/ตัวพิมพ์ไม่ตรง → slug จริง
+  }
 
   const events = await getUpcomingEvents(venue.id)
 

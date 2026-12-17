@@ -4,9 +4,14 @@
 import { createClient } from '@supabase/supabase-js'
 import ArtistDetailClient from './ArtistDetailClient'
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
+import { cache } from 'react'
 
 interface Props { params: { slug: string } }
+
+const todayBkk = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
+const clip = (t: string, n = 155) => { const x = t.replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n - 1) + '…' : x }
+const encSlug = (a: any) => encodeURIComponent(a.slug || a.id)
 
 function getSupabase() {
   return createClient(
@@ -15,15 +20,16 @@ function getSupabase() {
   )
 }
 
-async function getArtist(slug: string) {
+const getArtist = cache(async (slug: string) => {
   const sb = getSupabase()
   const decoded = decodeURIComponent(slug)
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(decoded)
   const { data } = isUuid
     ? await sb.from('artists').select('*, label:labels(id,name,website_url,facebook_url)').eq('id', decoded).single()
     : await sb.from('artists').select('*, label:labels(id,name,website_url,facebook_url)').eq('slug', decoded).single()
+  if (!data || data.deleted_at) return null
   return data
-}
+})
 
 async function getArtistEvents(artistId: string) {
   const sb = getSupabase()
@@ -46,16 +52,17 @@ async function getArtistEvents(artistId: string) {
 // ─── generateMetadata ─────────────────────────────────────
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const artist = await getArtist(params.slug)
-  if (!artist) return { title: 'ศิลปิน | WVRN' }
+  if (!artist) return { title: 'ไม่พบศิลปิน', robots: { index: false, follow: false } }
 
   const name = artist.name_en || artist.name
   const year = new Date().getFullYear() + 543
-  const title = `${name} คอนเสิร์ต ${year} | WVRN`
-  const description = artist.bio_final_th
-    ?? artist.bio
-    ?? `ติดตาม ${name} และรับแจ้งเตือนคอนเสิร์ตก่อนใครที่ WVRN`
-  const canonical = `https://www.wvrn.app/artists/${artist.slug || artist.id}`
-  const ogImage = artist.image_url || 'https://www.wvrn.app/og-default.jpg'
+  const title = `${name} คอนเสิร์ต ${year}` // root layout เติม " | WVRN" ให้เอง
+  const rawDesc = artist.bio_final_th ?? artist.bio ?? ''
+  const description = rawDesc
+    ? clip(rawDesc)
+    : `ติดตาม ${name} และรับแจ้งเตือนคอนเสิร์ตก่อนใครที่ WVRN`
+  const canonical = `/artists/${encSlug(artist)}` // relative → metadataBase
+  const ogImage = artist.image_url || '/logo.png'
 
   return {
     title,
@@ -73,7 +80,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 // ─── JSON-LD ──────────────────────────────────────────────
 function ArtistJsonLd({ artist, events }: { artist: any; events: any[] }) {
   const name = artist.name_en || artist.name
-  const artistUrl = `https://www.wvrn.app/artists/${artist.slug || artist.id}`
+  const artistUrl = `https://www.wvrn.app/artists/${encSlug(artist)}`
+  const today = todayBkk()
+  events = events.filter((ev: any) => ev.start_date >= today).reverse() // เฉพาะงานที่ยังไม่มาถึง เรียงใกล้สุดก่อน
 
   const jsonLd: any = {
     '@context': 'https://schema.org',
@@ -82,7 +91,7 @@ function ArtistJsonLd({ artist, events }: { artist: any; events: any[] }) {
     url: artistUrl,
     ...(artist.name && artist.name !== artist.name_en ? { alternateName: artist.name } : {}),
     ...(artist.image_url ? { image: artist.image_url } : {}),
-    ...(artist.bio_final_th || artist.bio ? { description: artist.bio_final_th || artist.bio } : {}),
+    ...(artist.bio_final_th || artist.bio ? { description: clip(artist.bio_final_th || artist.bio, 300) } : {}),
     ...(artist.genres?.length ? { genre: artist.genres } : {}),
     ...([artist.instagram_url, artist.facebook_url, artist.website_url].filter(Boolean).length > 0
       ? { sameAs: [artist.instagram_url, artist.facebook_url, artist.website_url].filter(Boolean) }
@@ -92,11 +101,11 @@ function ArtistJsonLd({ artist, events }: { artist: any; events: any[] }) {
   // เพิ่ม upcoming events
   if (events.length > 0) {
     jsonLd.event = events.slice(0, 10).map((ev: any) => {
-      const eventUrl = `https://www.wvrn.app/events/${ev.slug || ev.id}`
+      const eventUrl = `https://www.wvrn.app/events/${encodeURIComponent(ev.slug || ev.id)}`
       return {
         '@type': 'MusicEvent',
         name: ev.title,
-        startDate: ev.start_time ? `${ev.start_date}T${ev.start_time}` : ev.start_date,
+        startDate: ev.start_time ? `${ev.start_date}T${ev.start_time}+07:00` : ev.start_date,
         eventStatus: 'https://schema.org/EventScheduled',
         eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
         url: eventUrl,
@@ -127,7 +136,7 @@ function ArtistJsonLd({ artist, events }: { artist: any; events: any[] }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
     />
   )
 }
@@ -136,6 +145,9 @@ function ArtistJsonLd({ artist, events }: { artist: any; events: any[] }) {
 export default async function ArtistPage({ params }: Props) {
   const artist = await getArtist(params.slug)
   if (!artist) notFound()
+  if (artist.slug && decodeURIComponent(params.slug) !== artist.slug) {
+    permanentRedirect(`/artists/${encodeURIComponent(artist.slug)}`) // uuid/ตัวพิมพ์ไม่ตรง → slug จริง
+  }
 
   const events = await getArtistEvents(artist.id)
 
