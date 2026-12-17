@@ -10,15 +10,12 @@ const BASE = 'https://www.wvrn.app'
 const PAGE = 1000 // Supabase คืนสูงสุด 1,000 แถวต่อครั้ง
 
 // ดึงทุกแถวที่มี slug แบบแบ่งหน้า และ log error แทนที่จะกลืนเงียบ
-async function fetchAll(sb, table: string, columns: string) {
+async function fetchAll(sb, table: string, columns: string, opts: { indexableOnly?: boolean } = {}) {
   const rows: any[] = []
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await sb
-      .from(table)
-      .select(columns)
-      .not('slug', 'is', null)
-      .order('slug')
-      .range(from, from + PAGE - 1)
+    let q = sb.from(table).select(columns).not('slug', 'is', null).is('deleted_at', null)
+    if (opts.indexableOnly) q = q.eq('is_indexable', true) // ต้องรัน SQL เพิ่มคอลัมน์ก่อน deploy
+    const { data, error } = await q.order('slug').range(from, from + PAGE - 1)
     if (error) {
       console.error(`[sitemap] ${table} failed:`, error.message)
       break
@@ -34,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const sb = createServerClient()
 
   const [events, artists, venues] = await Promise.all([
-    fetchAll(sb, 'events', 'slug, updated_at'),
+    fetchAll(sb, 'events', 'slug, updated_at', { indexableOnly: true }),
     // artists/venues: ดึงแค่ slug ก่อน (ถ้ามีคอลัมน์ updated_at ค่อยเพิ่ม)
     fetchAll(sb, 'artists', 'slug'),
     fetchAll(sb, 'venues', 'slug'),
