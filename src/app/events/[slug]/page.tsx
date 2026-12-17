@@ -92,7 +92,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   })}`
 
   return {
-    title: event.title, // root layout เติม " | WVRN" ให้เอง
+    title: { absolute: `${event.title} | WVRN` },
     description: desc,
     alternates: { canonical: path },
     // ถ้ามีคอลัมน์ is_indexable ใน events และเป็น false จะ noindex
