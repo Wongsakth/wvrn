@@ -35,7 +35,6 @@ export const metadata: Metadata = {
     siteName:    'WVRN',
     locale:      'th_TH',
     type:        'website',
-    url:         'https://www.wvrn.app',
     images: [{ url: '/logo.png', width: 1200, height: 630, alt: 'WVRN — Never Miss a Show' }],
   },
   twitter: {
@@ -43,9 +42,6 @@ export const metadata: Metadata = {
     title:       'WVRN — คอนเสิร์ตใกล้ฉัน Never Miss a Show',
     description: 'คอนเสิร์ตใกล้ฉัน ติดตามศิลปินที่ชอบ รับแจ้งเตือนก่อนใคร ไม่มีวันพลาดอีก',
     images:      ['/logo.png'],
-  },
-  alternates: {
-    canonical: 'https://www.wvrn.app',
   },
 }
 

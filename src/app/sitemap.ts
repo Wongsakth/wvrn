@@ -1,45 +1,71 @@
+// src/app/sitemap.ts
 // @ts-nocheck
 import { MetadataRoute } from 'next'
-import { createClient } from '@/lib/supabase'
+import { createServerClient } from '@/lib/supabase-server'
+
+// สร้างใหม่ทุก 1 ชม. (ไม่ใช่ค้างตั้งแต่ build)
+export const revalidate = 3600
 
 const BASE = 'https://www.wvrn.app'
+const PAGE = 1000 // Supabase คืนสูงสุด 1,000 แถวต่อครั้ง
+
+// ดึงทุกแถวที่มี slug แบบแบ่งหน้า และ log error แทนที่จะกลืนเงียบ
+async function fetchAll(sb, table: string, columns: string) {
+  const rows: any[] = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await sb
+      .from(table)
+      .select(columns)
+      .not('slug', 'is', null)
+      .order('slug')
+      .range(from, from + PAGE - 1)
+    if (error) {
+      console.error(`[sitemap] ${table} failed:`, error.message)
+      break
+    }
+    rows.push(...(data ?? []))
+    if (!data || data.length < PAGE) break
+  }
+  console.log(`[sitemap] ${table}: ${rows.length} rows`)
+  return rows
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const sb = createClient()
+  const sb = createServerClient()
 
-  const [evRes, arRes, vRes] = await Promise.all([
-    sb.from('events').select('slug, updated_at').not('slug', 'is', null).order('start_date', { ascending: false }).limit(500),
-    sb.from('artists').select('slug, updated_at').not('slug', 'is', null).limit(300),
-    sb.from('venues').select('slug, updated_at').not('slug', 'is', null).limit(200),
+  const [events, artists, venues] = await Promise.all([
+    fetchAll(sb, 'events', 'slug, updated_at'),
+    // artists/venues: ดึงแค่ slug ก่อน (ถ้ามีคอลัมน์ updated_at ค่อยเพิ่ม)
+    fetchAll(sb, 'artists', 'slug'),
+    fetchAll(sb, 'venues', 'slug'),
   ])
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: BASE, lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
     { url: `${BASE}/artists`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
     { url: `${BASE}/venues`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${BASE}/schedule/big-mountain-2026`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.8 },
   ]
 
-  const events = (evRes.data || []).map(e => ({
-    url: `${BASE}/events/${e.slug}`,
-    lastModified: new Date(e.updated_at || Date.now()),
-    changeFrequency: 'weekly' as const,
-    priority: 0.8,
-  }))
+  const u = (path: string, slug: string) => `${BASE}/${path}/${encodeURIComponent(slug)}`
 
-  const artists = (arRes.data || []).map(a => ({
-    url: `${BASE}/artists/${a.slug}`,
-    lastModified: new Date(a.updated_at || Date.now()),
-    changeFrequency: 'monthly' as const,
-    priority: 0.6,
-  }))
-
-  const venues = (vRes.data || []).map(v => ({
-    url: `${BASE}/venues/${v.slug}`,
-    lastModified: new Date(v.updated_at || Date.now()),
-    changeFrequency: 'monthly' as const,
-    priority: 0.5,
-  }))
-
-  return [...staticPages, ...events, ...artists, ...venues]
+  return [
+    ...staticPages,
+    ...events.map(e => ({
+      url: u('events', e.slug),
+      lastModified: new Date(e.updated_at || Date.now()),
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+    })),
+    ...artists.map(a => ({
+      url: u('artists', a.slug),
+      changeFrequency: 'monthly' as const,
+      priority: 0.6,
+    })),
+    ...venues.map(v => ({
+      url: u('venues', v.slug),
+      changeFrequency: 'monthly' as const,
+      priority: 0.5,
+    })),
+  ]
 }
-

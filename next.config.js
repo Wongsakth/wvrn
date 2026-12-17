@@ -19,5 +19,16 @@ const nextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 60 * 60 * 24 * 30,
   },
+  async redirects() {
+    return [
+      // wvrn.vercel.app → โดเมนหลัก (เฉพาะ host นี้ ไม่กระทบ preview deploy)
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'wvrn.vercel.app' }],
+        destination: 'https://www.wvrn.app/:path*',
+        permanent: true,
+      },
+    ]
+  },
 }
 module.exports = nextConfig
