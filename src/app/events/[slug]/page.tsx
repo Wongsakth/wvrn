@@ -245,6 +245,32 @@ function VenueCard({ venue }: { venue: any }) {
   )
 }
 
+// ─── EventMassTravelCard: ลิงก์ไปหน้า venue บน EventMassTH (เว็บในเครือ) ───
+// แสดงเฉพาะ venue ที่ map แล้ว (venues.em_venue_url ไม่ว่าง)
+function EventMassTravelCard({ venue, eventId }: { venue: any; eventId: string }) {
+  if (!venue?.em_venue_url) return null
+  return (
+    <a
+      href={venue.em_venue_url}
+      target="_blank"
+      rel="noopener"
+      onClick={() => track({ event_type: 'em_venue_click', entity_id: eventId, entity_name: venue.name, value: venue.em_venue_url })}
+      className="block rounded-xl p-4 transition-all hover:opacity-90"
+      style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', textDecoration: 'none' }}>
+      <p className="text-[11px] font-medium text-muted uppercase tracking-wide mb-1.5">🚇 การเดินทาง</p>
+      <p className="text-[14px] font-medium text-primary leading-snug mb-1">
+        วิธีเดินทางไป {venue.name}
+      </p>
+      <p className="text-[12px] text-secondary leading-relaxed mb-2">
+        รถไฟฟ้าใกล้สุด ที่จอดรถ ที่พักใกล้ๆ และงานอื่นที่จัดที่นี่
+      </p>
+      <span className="inline-flex items-center gap-1 text-[12px] font-medium" style={{ color: 'var(--accent)' }}>
+        ดูบน EventMassTH <ExternalLink size={11} />
+      </span>
+    </a>
+  )
+}
+
 export default function EventDetailPage() {
   const { slug } = useParams<{ slug: string }>()
   const id = slug  // slug อาจเป็น uuid หรือ slug จริง
@@ -835,6 +861,11 @@ async function reportPhoto(photoId: string) {
             {/* Venue map card — Style C */}
             {event.venue && (
               <VenueCard venue={event.venue} />
+            )}
+
+            {/* การเดินทาง → EventMassTH (เว็บในเครือ) */}
+            {event.venue && (
+              <EventMassTravelCard venue={event.venue} eventId={event.id} />
             )}
 
             {/* ── Photos section ── */}
