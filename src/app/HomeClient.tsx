@@ -892,10 +892,10 @@ const [showMap, setShowMap] = useState(false)
               userProvince={userProvince}
             />
             {/* SEO tagline */}
-            <p className="text-[11px] text-muted mb-2 px-0.5">
+            <h1 className="text-[11px] font-normal text-muted mb-2 px-0.5">
               🎵 <span className="font-medium" style={{ color: 'var(--text-secondary)' }}>คอนเสิร์ตใกล้ฉัน</span>
-              {' '}— {totalCount.toLocaleString()} งานทั่วไทย อัปเดตทุกวัน
-            </p>
+              {' '}— {totalCount.toLocaleString('en-US')} งานทั่วไทย อัปเดตทุกวัน
+            </h1>
 
             {/* Search box — อยู่เหนือ filter bar */}
             <div className="flex items-center gap-3 rounded-xl px-4 py-3 mb-3"
