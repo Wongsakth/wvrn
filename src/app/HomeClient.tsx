@@ -123,6 +123,14 @@ function VibeBanner({ stats }: { stats?: HomeStats }) {
 
 
 // ─── FeaturedCard ─────────────────────────────────────────
+// งานหลายวัน: คืนข้อความ "ถึง 31" (หรือ "ถึง 2 ม.ค." ถ้าข้ามเดือน) ไม่ใช่งานหลายวันคืน null
+function untilLabel(ev: any): string | null {
+  if (!ev?.end_date || !ev?.start_date || ev.end_date <= ev.start_date) return null
+  const s = parseISO(ev.start_date), e = parseISO(ev.end_date)
+  const sameMonth = s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()
+  return sameMonth ? `ถึง ${format(e, 'd')}` : `ถึง ${format(e, 'd MMM', { locale: th })}`
+}
+
 function FeaturedCard({ ev, accentColor, aspectRatio, fontSize }: {
   ev: any; accentColor: string; aspectRatio: string
   fontSize: { title: number; venue: number; price: number; day: number; mon: number; pad: string }
@@ -140,6 +148,7 @@ function FeaturedCard({ ev, accentColor, aspectRatio, fontSize }: {
         <div style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,.65)', borderRadius: 7, padding: '4px 7px', textAlign: 'center' }}>
           <div style={{ fontSize: fontSize.day, fontWeight: 700, lineHeight: 1, color: accentColor }}>{format(start, 'd')}</div>
           <div style={{ fontSize: fontSize.mon, textTransform: 'uppercase', opacity: .85, color: accentColor }}>{format(start, 'MMM', { locale: th })}</div>
+          {untilLabel(ev) && <div style={{ fontSize: fontSize.mon, opacity: .85, color: accentColor, marginTop: 2, whiteSpace: 'nowrap' }}>{untilLabel(ev)}</div>}
         </div>
       </div>
       <div style={{ padding: fontSize.pad, flex: 1, background: 'var(--surface-1)', borderTop: `0.5px solid ${accentColor}40` }}>
@@ -1543,6 +1552,7 @@ function EventRow({
             <div style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,.6)', borderRadius: 8, padding: '4px 8px', textAlign: 'center', backdropFilter: 'blur(4px)' }}>
               <div style={{ fontSize: 15, fontWeight: 700, color: '#EF9F27', lineHeight: 1 }}>{format(start, 'd')}</div>
               <div style={{ fontSize: 8, color: '#EF9F27', textTransform: 'uppercase', opacity: .8 }}>{format(start, 'MMM')}</div>
+              {untilLabel(event) && <div style={{ fontSize: 8, color: '#EF9F27', opacity: .9, marginTop: 2, whiteSpace: 'nowrap' }}>{untilLabel(event)}</div>}
             </div>
           </div>
 
@@ -1605,6 +1615,7 @@ function EventRow({
               <div style={{ fontSize: 8, color: '#a1a1aa', textTransform: 'uppercase' }}>
                 {format(start, 'MMM')}
               </div>
+              {untilLabel(event) && <div style={{ fontSize: 8, color: '#f472b6', marginTop: 2, whiteSpace: 'nowrap' }}>{untilLabel(event)}</div>}
             </div>
           </div>
         ) : (
@@ -1612,6 +1623,7 @@ function EventRow({
             style={{ width: 64 }}>
             <div className="text-2xl font-bold text-pink-500">{format(start, 'd')}</div>
             <div className="text-xs uppercase text-muted">{format(start, 'MMM')}</div>
+            {untilLabel(event) && <div className="text-[10px] text-pink-400 mt-0.5 whitespace-nowrap">{untilLabel(event)}</div>}
           </div>
         )}
 
