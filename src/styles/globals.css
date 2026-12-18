@@ -118,6 +118,8 @@
 * { box-sizing: border-box; }
 
 body {
+  font-family: var(--font-kanit), system-ui, sans-serif;
+  line-height: 1.6;
   background: var(--surface-0, #06040F);
   color: var(--text-primary, #F0EEF8);
   transition: background .25s, color .2s;

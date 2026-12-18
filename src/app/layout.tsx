@@ -1,11 +1,18 @@
 import type { Metadata } from 'next'
-import { GeistSans } from 'geist/font/sans'
+import { Kanit } from 'next/font/google'
 import { GeistMono } from 'geist/font/mono'
 import { ThemeProvider } from '@/lib/theme'
 import { AuthProvider } from '@/lib/auth'
 import { Toaster } from 'react-hot-toast'
 import Footer from '@/components/layout/Footer'
 import '@/styles/globals.css'
+
+const kanit = Kanit({
+  subsets: ['thai', 'latin'],
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-kanit',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.wvrn.app'),
@@ -52,7 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('wvrn-theme');var v=['festival','dark','pastel','vivid','earth','rock'];if(t&&v.indexOf(t)!==-1){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();` }} />
       </head>
       <body
-        className={`${GeistSans.variable} ${GeistMono.variable} font-sans antialiased`}
+        className={`${kanit.variable} ${GeistMono.variable} font-sans antialiased`}
         suppressHydrationWarning
       >
         <ThemeProvider>
