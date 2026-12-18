@@ -176,7 +176,6 @@ function FeaturedRow({ label, color, events, cols, aspectRatio, fontSize }: {
   const [cur, setCur]         = useState(0)
   const [animating, setAnimating] = useState(false)
   const [direction, setDirection] = useState<'left'|'right'>('left')
-  if (events.length === 0) return null
 
   function goTo(next: number, dir: 'left'|'right' = 'left') {
     if (animating) return
@@ -194,6 +193,10 @@ function FeaturedRow({ label, color, events, cols, aspectRatio, fontSize }: {
     const t = setInterval(() => goTo((cur + 1) % events.length, 'left'), 4000)
     return () => clearInterval(t)
   }, [events.length, cols, cur])
+
+  // ต้อง return หลัง hooks ทั้งหมดเสมอ (ถ้า return ก่อน useEffect แล้วผลค้นหาทำให้ events เหลือ 0
+  // จำนวน hooks จะเปลี่ยนระหว่าง render และ React จะ crash "Application error")
+  if (events.length === 0) return null
 
   const visible = Array.from({ length: cols }, (_, i) => events[(cur + i) % events.length])
 
