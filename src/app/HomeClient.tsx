@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import type { ReactNode } from 'react'
+import Link from 'next/link'
 import {
   Calendar,
   List,
@@ -60,7 +61,12 @@ type AttendStatus = 'going' | 'attended' | null
 
 
 // ─── VibeBanner ──────────────────────────────────────────
-const VIBE_SLIDES = [
+export type HomeStats = { events: number; artists: number; venues: number }
+
+const fmtNum = (n: number) => n.toLocaleString('en-US')
+
+function buildSlides(stats?: HomeStats) {
+  return [
   {
     icon: '🎵',
     text: 'เรดาร์คอนเสิร์ตไทย',
@@ -68,8 +74,8 @@ const VIBE_SLIDES = [
   },
   {
     icon: '📍',
-    text: '1,300+ งาน · 546 ศิลปิน',
-    sub: '867 สถานที่ อัปเดตทุกวัน',
+    text: stats ? `${fmtNum(stats.events)} งานที่กำลังจะมา · ${fmtNum(stats.artists)} ศิลปิน` : 'งานดนตรีทั่วไทย อัปเดตทุกวัน',
+    sub: stats ? `${fmtNum(stats.venues)} สถานที่ อัปเดตทุกวัน` : 'ศิลปิน สถานที่ ครบในที่เดียว',
   },
   {
     icon: '🔔',
@@ -81,10 +87,12 @@ const VIBE_SLIDES = [
     text: 'หาคอนเสิร์ตฟรี กิจกรรมสุดคูลที่นี่',
     sub: 'คอนเสิร์ตฟรีทั่วไทย เช็คได้เลยตอนนี้',
   },
-]
+  ]
+}
 
-function VibeBanner() {
+function VibeBanner({ stats }: { stats?: HomeStats }) {
   const [cur, setCur] = useState(0)
+  const VIBE_SLIDES = useMemo(() => buildSlides(stats), [stats])
 
   useEffect(() => {
     const t = setInterval(() => setCur(c => (c + 1) % VIBE_SLIDES.length), 3500)
@@ -121,7 +129,7 @@ function FeaturedCard({ ev, accentColor, aspectRatio, fontSize }: {
 }) {
   const start = parseISO(ev.start_date)
   return (
-    <div onClick={() => { window.location.href = `/events/${ev.slug || ev.id}` }}
+    <Link href={`/events/${ev.slug || ev.id}`}
       className="rounded-2xl overflow-hidden cursor-pointer flex flex-col hover:scale-[1.01] transition-transform"
       style={{ border: `0.5px solid ${accentColor}80` }}>
       <div style={{ position: 'relative', aspectRatio, background: 'var(--surface-2)', overflow: 'hidden' }}>
@@ -148,7 +156,7 @@ function FeaturedCard({ ev, accentColor, aspectRatio, fontSize }: {
           {ev.is_free ? 'ฟรี' : ev.ticket_price_min != null ? `฿${Number(ev.ticket_price_min).toLocaleString()}` : 'TBA'}
         </p>
       </div>
-    </div>
+    </Link>
   )
 }
 
@@ -231,15 +239,20 @@ function FeaturedSlider({ events }: { events: any[] }) {
   )
 }
 
-export default function HomePage({ blogFeed }: { blogFeed?: ReactNode }) {
+export default function HomePage({ blogFeed, initialEvents, initialTotal, stats }: {
+  blogFeed?: ReactNode
+  initialEvents?: any[]
+  initialTotal?: number
+  stats?: HomeStats
+}) {
   const sb = createClient()
   const { user, loading: authLoading, province } = useAuth()
 
   const isLoggedIn = !authLoading && !!user
 
-  const [events, setEvents] = useState<any[]>([])
-  const [totalCount, setTotalCount] = useState(0)
-  const [loading, setLoading] = useState(true)
+  const [events, setEvents] = useState<any[]>(initialEvents ?? [])
+  const [totalCount, setTotalCount] = useState(initialTotal ?? 0)
+  const [loading, setLoading] = useState(!initialEvents?.length)
   const [displayCount, setDisplayCount] = useState(100)
 
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set())
@@ -301,7 +314,7 @@ const [showMap, setShowMap] = useState(false)
 
   useEffect(() => {
     async function loadEvents() {
-      setLoading(true)
+      if (!initialEvents?.length) setLoading(true)
       try {
         const todayStr = new Date().toISOString().split('T')[0]
         const { data, error, count } = await sb
@@ -688,7 +701,7 @@ const [showMap, setShowMap] = useState(false)
       <Navbar />
 
       {/* ── Vibe Banner ── */}
-      <VibeBanner />
+      <VibeBanner stats={stats} />
 
       <main className="max-w-screen-xl mx-auto px-4 py-4">
 
@@ -1410,14 +1423,13 @@ function EventRow({
   const featured = event.featured_type
   const poster   = event.poster_url
 
-  function goDetail() {
+  function goDetail() { // แค่ track (การนำทางทำโดย <Link> ด้านล่าง)
     track({
       event_type: 'event_click',
       entity_id: event.id,
       entity_name: event.title,
       page: '/',
     })
-    window.location.href = `/events/${event.slug || event.id}`
   }
 
   // Social proof counts + interaction state (Logic A: เลือกได้แค่อย่างเดียว)
@@ -1484,13 +1496,20 @@ function EventRow({
 
   return (
     <div
-      onClick={() => { if (!isPast) goDetail() }}
-      className={cn('rounded-2xl overflow-hidden flex flex-col', isPast ? 'opacity-40 cursor-pointer' : 'cursor-pointer transition-all hover:scale-[1.01]')}
+      className={cn('relative rounded-2xl overflow-hidden flex flex-col', isPast ? 'opacity-40' : 'cursor-pointer transition-all hover:scale-[1.01]')}
       style={{
         border: featured === 'partner'   ? '1.5px solid #EF9F27'
                : featured === 'wvrn_picks' ? '1.5px solid #7C3AED'
                : '1px solid var(--border)',
       }}>
+
+      {/* ลิงก์จริงคลุมทั้งการ์ด (Google ตามได้) — ปุ่มด้านในใช้ relative z-10 ให้กดได้ตามปกติ */}
+      {!isPast && (
+        <Link href={`/events/${event.slug || event.id}`} onClick={goDetail}
+          className="absolute inset-0 z-[1]">
+          <span className="sr-only">{event.title}</span>
+        </Link>
+      )}
 
       {/* ── PARTNER: Style C — hero poster full width ── */}
       {featured === 'partner' && (
@@ -1539,7 +1558,7 @@ function EventRow({
                 {event.is_free ? 'ฟรี' : event.ticket_price_min ? `฿${Number(event.ticket_price_min).toLocaleString()}` : 'TBA'}
               </span>
             </div>
-            <div style={{ display: 'flex', gap: 6 }}>
+            <div style={{ display: 'flex', gap: 6, position: 'relative', zIndex: 10 }}>
               {event.ticket_url && (
                 <a href={event.ticket_url} target="_blank" rel="noopener noreferrer"
                   onClick={e => { e.stopPropagation(); track({ event_type: 'ticket_click', entity_id: event.id, entity_name: event.title, value: event.ticket_url || '' }) }}
@@ -1649,7 +1668,7 @@ function EventRow({
 
           {/* ปุ่ม สนใจ / จะไป */}
           {!isPast && (
-            <div className="flex gap-1.5 mt-2" onClick={e => e.stopPropagation()}>
+            <div className="relative z-10 flex gap-1.5 mt-2" onClick={e => e.stopPropagation()}>
               <button
                 onClick={e => { e.stopPropagation(); toggleInteraction('interested') }}
                 className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] transition-all"
@@ -1688,7 +1707,7 @@ function EventRow({
           {event.ticket_url && !isPast ? (
             <a href={event.ticket_url} target="_blank" rel="noopener noreferrer"
               onClick={e => e.stopPropagation()}
-              className="flex-1 flex flex-col items-center justify-center gap-0.5 transition-all border-t border-[var(--border)]"
+              className="relative z-10 flex-1 flex flex-col items-center justify-center gap-0.5 transition-all border-t border-[var(--border)]"
               style={{ background: 'var(--accent)' }}
               title="ซื้อบัตร">
               <Ticket size={13} style={{ color: 'white' }} />
@@ -1706,7 +1725,7 @@ function EventRow({
           {!isPast ? (
             <button
               onClick={e => { e.stopPropagation(); window.open(googleCalendarUrl(event), '_blank') }}
-              className="flex-1 flex flex-col items-center justify-center gap-0.5 border-t border-[var(--border)] transition-all hover:bg-[var(--surface-2)]"
+              className="relative z-10 flex-1 flex flex-col items-center justify-center gap-0.5 border-t border-[var(--border)] transition-all hover:bg-[var(--surface-2)]"
               title="เพิ่มในปฏิทิน">
               <CalendarPlus size={13} className="text-muted" />
               <span className="text-[8px] text-muted">ปฏิทิน</span>
@@ -1848,7 +1867,7 @@ function ArtistsTab({ followedIds, onFollowToggle, searchQuery = '' }: { followe
                       {(artist.name_en || artist.name).slice(0,2)}
                     </div>
                 }
-                <div className="flex-1 min-w-0 cursor-pointer" onClick={() => { track({ event_type: 'artist_click', entity_id: artist.id, entity_name: artist.name }); window.location.href = `/artists/${artist.slug || artist.id}` }}>
+                <Link href={`/artists/${artist.slug || artist.id}`} className="flex-1 min-w-0 block" onClick={() => track({ event_type: 'artist_click', entity_id: artist.id, entity_name: artist.name })}>
                   <p className="text-[13px] font-medium text-primary truncate">{artist.name_en || artist.name}</p>
                   {artist.name_en && artist.name !== artist.name_en && (
                     <p className="text-[10px] text-muted truncate">{artist.name}</p>
@@ -1856,7 +1875,7 @@ function ArtistsTab({ followedIds, onFollowToggle, searchQuery = '' }: { followe
                   {artist.follower_count > 0 && (
                     <p className="text-[10px] text-muted">{artist.follower_count} followers</p>
                   )}
-                </div>
+                </Link>
                 <button
                   onClick={e => { e.stopPropagation(); onFollowToggle(artist.id, artist.name) }}
                   className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0 transition-all"
@@ -1924,10 +1943,10 @@ function VenuesTab({ followedVenueIds, onFollowToggle, searchQuery = '' }: { fol
               <MapPin size={16} style={{ color: 'var(--accent)' }} />
             </div>
         }
-        <div className="flex-1 min-w-0 cursor-pointer" onClick={() => { track({ event_type: 'venue_click', entity_id: venue.id, entity_name: venue.name }); window.location.href = `/venues/${venue.slug || venue.id}` }}>
+        <Link href={`/venues/${venue.slug || venue.id}`} className="flex-1 min-w-0 block" onClick={() => track({ event_type: 'venue_click', entity_id: venue.id, entity_name: venue.name })}>
           <p className="text-[13px] font-medium text-primary truncate">{venue.name}</p>
           {venue.province && <p className="text-[11px] text-muted truncate">{venue.province}</p>}
-        </div>
+        </Link>
         <button onClick={e => { e.stopPropagation(); onFollowToggle(venue.id) }}
           className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0 transition-all"
           style={{ background: isFollowed ? '#E8003A' : 'var(--surface-2)', border: isFollowed ? 'none' : '1px solid var(--border)' }}>
