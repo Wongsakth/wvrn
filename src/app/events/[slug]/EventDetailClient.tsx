@@ -414,7 +414,9 @@ async function reportPhoto(photoId: string) {
   const startDate = parseISO(event.start_date)
   const endDate   = event.end_date ? parseISO(event.end_date) : null
   const isMulti   = event.is_multi_day && endDate
-  const dayCount  = isMulti ? differenceInDays(endDate!, startDate) + 1 : 1
+  // งานที่มีวันจบหลังวันเริ่ม แสดงเป็นช่วงวันที่เสมอ (ไม่ขึ้นกับ flag is_multi_day)
+  const isRange   = !!endDate && event.end_date > event.start_date
+  const dayCount  = isRange ? differenceInDays(endDate!, startDate) + 1 : 1
   const price     = formatPrice(event)
   const status    = statusLabel(event.status)
 
@@ -506,12 +508,12 @@ async function reportPhoto(photoId: string) {
 
                 {/* Date */}
                 <div className="flex items-center gap-2 mb-2">
-                  {isMulti
+                  {isRange
                     ? <CalendarRange size={15} style={{ color: 'var(--accent)' }} />
                     : <CalendarPlus  size={15} style={{ color: 'var(--accent)' }} />
                   }
                   <span className="text-[14px] font-medium text-primary">
-                    {isMulti
+                    {isRange
                       ? `${format(startDate, 'd MMM', { locale: th })} – ${format(endDate!, 'd MMMM yyyy', { locale: th })} (${dayCount} วัน)`
                       : format(startDate, 'd MMMM yyyy', { locale: th })
                     }

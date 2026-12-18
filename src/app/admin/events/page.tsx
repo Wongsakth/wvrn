@@ -805,6 +805,12 @@ export default function EventsAdminPage() {
                             <Clock size={9} />{ev.start_time.slice(0,5)}
                           </span>
                         )}
+                        {ev.end_date && ev.end_date > ev.start_date && (
+                          <span className="text-[9px] px-1.5 py-0.5 rounded-full shrink-0"
+                            style={{ background: 'var(--accent-muted)', color: 'var(--accent)' }}>
+                            {new Date(ev.start_date).getDate()}–{new Date(ev.end_date).getDate()} {new Date(ev.end_date).toLocaleDateString('th', { month: 'short' })}
+                          </span>
+                        )}
                         {ev.country && ev.country !== 'TH' && (
                           <span className="text-[9px] px-1.5 py-0.5 rounded-full"
                             style={{ background: 'rgba(55,138,221,.1)', color: '#1a6fb5' }}>

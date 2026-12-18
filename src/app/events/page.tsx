@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
+import Link from 'next/link'
 import { format, parseISO, differenceInDays } from 'date-fns'
 import { th } from 'date-fns/locale'
 import {
@@ -34,6 +35,14 @@ const SORT_OPTIONS = [
   { value: 'date_desc', label: 'วันที่ไกลสุด' },
   { value: 'popular', label: 'ยอดนิยม' },
 ]
+
+// งานหลายวัน: "ถึง 31" (หรือ "ถึง 2 ม.ค." ถ้าข้ามเดือน) งานวันเดียวคืน null
+function untilLabel(ev: any): string | null {
+  if (!ev?.end_date || !ev?.start_date || ev.end_date <= ev.start_date) return null
+  const s = parseISO(ev.start_date), en = parseISO(ev.end_date)
+  const same = s.getMonth() === en.getMonth() && s.getFullYear() === en.getFullYear()
+  return same ? `ถึง ${format(en, 'd')}` : `ถึง ${format(en, 'd MMM', { locale: th })}`
+}
 
 export default function EventsPage() {
   const { user } = useAuth()
@@ -388,13 +397,17 @@ function EventRow({ ev, myType, isFollowed, featured }: {
 
   return (
     <div
-      onClick={() => { window.location.href = `/events/${ev.slug || ev.id}` }}
-      className="rounded-2xl overflow-hidden cursor-pointer transition-all hover:scale-[1.01]"
+      className="relative rounded-2xl overflow-hidden cursor-pointer transition-all hover:scale-[1.01]"
       style={{
         border: featured === 'partner'    ? '1.5px solid #EF9F27'
                : featured === 'wvrn_picks' ? '1.5px solid #7C3AED'
                : '1px solid var(--border)',
       }}>
+
+      {/* ลิงก์จริงคลุมทั้งการ์ด (Google ตามได้) — ปุ่มด้านในใช้ relative z-10 ให้กดได้ตามปกติ */}
+      <Link href={`/events/${ev.slug || ev.id}`} className="absolute inset-0 z-[1]">
+        <span className="sr-only">{ev.title}</span>
+      </Link>
 
       {/* Featured banner */}
       {featured === 'partner' && (
@@ -420,6 +433,7 @@ function EventRow({ ev, myType, isFollowed, featured }: {
             <div style={{ position: 'absolute', top: 6, left: 6, background: 'rgba(0,0,0,.7)', borderRadius: 8, padding: '3px 7px', textAlign: 'center', backdropFilter: 'blur(4px)' }}>
               <div style={{ fontSize: 14, fontWeight: 700, color: '#f472b6', lineHeight: 1 }}>{format(start, 'd')}</div>
               <div style={{ fontSize: 8, color: '#a1a1aa', textTransform: 'uppercase' }}>{format(start, 'MMM', { locale: th })}</div>
+              {untilLabel(ev) && <div style={{ fontSize: 8, color: '#f472b6', marginTop: 2, whiteSpace: 'nowrap' }}>{untilLabel(ev)}</div>}
             </div>
           </div>
         ) : (
@@ -427,6 +441,7 @@ function EventRow({ ev, myType, isFollowed, featured }: {
             style={{ width: 64, background: 'var(--surface-1)' }}>
             <div style={{ fontSize: 22, fontWeight: 700, color: days === 0 ? '#E8003A' : 'var(--accent)', lineHeight: 1 }}>{format(start, 'd')}</div>
             <div style={{ fontSize: 9, color: days === 0 ? '#E8003A' : 'var(--accent)', textTransform: 'uppercase', opacity: .7 }}>{format(start, 'MMM', { locale: th })}</div>
+            {untilLabel(ev) && <div style={{ fontSize: 9, color: 'var(--accent)', marginTop: 2, whiteSpace: 'nowrap' }}>{untilLabel(ev)}</div>}
             {days === 0 && <span style={{ fontSize: 8, background: '#E8003A', color: 'white', borderRadius: 20, padding: '2px 5px', marginTop: 3, fontWeight: 600 }}>TODAY</span>}
           </div>
         )}
@@ -501,7 +516,7 @@ function EventRow({ ev, myType, isFollowed, featured }: {
           {ev.ticket_url ? (
             <a href={ev.ticket_url} target="_blank" rel="noopener noreferrer"
               onClick={e => e.stopPropagation()}
-              className="flex-1 flex flex-col items-center justify-center gap-0.5 border-t border-[var(--border)] transition-all"
+              className="relative z-10 flex-1 flex flex-col items-center justify-center gap-0.5 border-t border-[var(--border)] transition-all"
               style={{ background: 'var(--accent)' }}>
               <Ticket size={13} style={{ color: 'white' }} />
               <span className="text-[8px] font-medium" style={{ color: 'white' }}>ซื้อบัตร</span>
@@ -517,7 +532,7 @@ function EventRow({ ev, myType, isFollowed, featured }: {
           {/* ปฏิทิน */}
           <button
             onClick={e => { e.stopPropagation(); window.open(googleCalendarUrl(ev), '_blank') }}
-            className="flex-1 flex flex-col items-center justify-center gap-0.5 border-t border-[var(--border)] transition-all hover:bg-[var(--surface-2)]">
+            className="relative z-10 flex-1 flex flex-col items-center justify-center gap-0.5 border-t border-[var(--border)] transition-all hover:bg-[var(--surface-2)]">
             <CalendarPlus size={13} className="text-muted" />
             <span className="text-[8px] text-muted">ปฏิทิน</span>
           </button>
