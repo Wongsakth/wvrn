@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Kanit } from 'next/font/google'
+import { Bai_Jamjuree } from 'next/font/google'
 import { GeistMono } from 'geist/font/mono'
 import { ThemeProvider } from '@/lib/theme'
 import { AuthProvider } from '@/lib/auth'
@@ -7,10 +7,10 @@ import { Toaster } from 'react-hot-toast'
 import Footer from '@/components/layout/Footer'
 import '@/styles/globals.css'
 
-const kanit = Kanit({
+const baiJamjuree = Bai_Jamjuree({
   subsets: ['thai', 'latin'],
   weight: ['300', '400', '500', '600', '700'],
-  variable: '--font-kanit',
+  variable: '--font-bai',
   display: 'swap',
 })
 
@@ -59,7 +59,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: `(function(){try{var t=localStorage.getItem('wvrn-theme');var v=['festival','dark','pastel','vivid','earth','rock'];if(t&&v.indexOf(t)!==-1){document.documentElement.setAttribute('data-theme',t);}}catch(e){}})();` }} />
       </head>
       <body
-        className={`${kanit.variable} ${GeistMono.variable} font-sans antialiased`}
+        className={`${baiJamjuree.variable} ${GeistMono.variable} font-sans antialiased`}
         suppressHydrationWarning
       >
         <ThemeProvider>

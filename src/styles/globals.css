@@ -120,7 +120,7 @@
 html { font-size: 106.25%; } /* 17px; ถ้ายังเล็กใช้ 112.5% = 18px */
 
 body {
-  font-family: var(--font-kanit), system-ui, sans-serif;
+  font-family: var(--font-bai), system-ui, sans-serif;
   line-height: 1.6;
   background: var(--surface-0, #06040F);
   color: var(--text-primary, #F0EEF8);
