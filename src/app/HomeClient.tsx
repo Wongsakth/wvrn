@@ -45,6 +45,7 @@ import {
   format,
   parseISO,
   differenceInDays,
+  addDays,
 } from 'date-fns'
 
 import { th } from 'date-fns/locale'
@@ -58,6 +59,10 @@ import type {
 
 type TabMode = 'all' | 'artists' | 'venues' | 'following'
 type AttendStatus = 'going' | 'attended' | null
+
+const PAGE_SIZE   = 12 // งานในรายการหลักต่อหน้า (และต่อการกด โหลดเพิ่ม)
+const PARTNER_MAX = 8  // จำนวนสูงสุดในแถว Event Partner
+const PICKS_MAX   = 9  // จำนวนสูงสุดในแถว WVRN Picks
 
 
 // ─── VibeBanner ──────────────────────────────────────────
@@ -236,8 +241,8 @@ function FeaturedRow({ label, color, events, cols, aspectRatio, fontSize }: {
 
 // ─── FeaturedSlider ───────────────────────────────────────
 function FeaturedSlider({ events }: { events: any[] }) {
-  const partners = events.filter(e => e.featured_type === 'partner')
-  const picks    = events.filter(e => e.featured_type === 'wvrn_picks')
+  const partners = events.filter(e => e.featured_type === 'partner').slice(0, PARTNER_MAX)
+  const picks    = events.filter(e => e.featured_type === 'wvrn_picks').slice(0, PICKS_MAX)
   if (partners.length === 0 && picks.length === 0) return null
 
   const partnerFont = { title: 14.3, venue: 12, price: 13.2, day: 16.5, mon: 8.8, pad: '11px 12px' }
@@ -265,7 +270,7 @@ export default function HomePage({ blogFeed, initialEvents, initialTotal, stats 
   const [events, setEvents] = useState<any[]>(initialEvents ?? [])
   const [totalCount, setTotalCount] = useState(initialTotal ?? 0)
   const [loading, setLoading] = useState(!initialEvents?.length)
-  const [displayCount, setDisplayCount] = useState(100)
+  const [displayCount, setDisplayCount] = useState(PAGE_SIZE)
 
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set())
   const [followedVenueIds,  setFollowedVenueIds]  = useState<Set<string>>(new Set())
@@ -704,9 +709,24 @@ const [showMap, setShowMap] = useState(false)
       )
     : []
 
-  const eventsToShow = (isLoggedIn ? upcomingEvents : guestVisible)
-    .filter(ev => ev.featured_type !== 'partner' && ev.featured_type !== 'wvrn_picks')
-    .slice(0, displayCount)
+  // งาน Partner/Picks ที่แสดงในแถวบนสุดแล้ว ไม่ต้องซ้ำในรายการหลัก (ส่วนที่เกินโควตาจะไหลลงรายการหลัก)
+  const featuredShownIds = new Set([
+    ...upcomingEvents.filter(e => e.featured_type === 'partner').slice(0, PARTNER_MAX),
+    ...upcomingEvents.filter(e => e.featured_type === 'wvrn_picks').slice(0, PICKS_MAX),
+  ].map(e => e.id))
+
+  const listAll = (isLoggedIn ? upcomingEvents : guestVisible)
+    .filter(ev => !featuredShownIds.has(ev.id))
+  const eventsToShow = listAll.slice(0, displayCount)
+
+  // จัดกลุ่มตามช่วงเวลา (listAll เรียงตามวันที่อยู่แล้ว กลุ่มจึงต่อเนื่องกัน)
+  const weekKey  = format(addDays(today, 7),  'yyyy-MM-dd')
+  const monthKey = format(addDays(today, 30), 'yyyy-MM-dd')
+  const groups = [
+    { label: '📅 สัปดาห์นี้',     evs: eventsToShow.filter(e => e.start_date <= weekKey) },
+    { label: '📅 ภายใน 30 วัน',   evs: eventsToShow.filter(e => e.start_date > weekKey && e.start_date <= monthKey) },
+    { label: '📅 เร็วๆ นี้',       evs: eventsToShow.filter(e => e.start_date > monthKey) },
+  ].filter(g => g.evs.length > 0)
 
   return (
     <div className="min-h-screen text-primary" style={{ background: 'var(--surface-0)' }}>
@@ -922,7 +942,7 @@ const [showMap, setShowMap] = useState(false)
               <Search size={16} className="text-muted shrink-0" />
               <input
                 value={search}
-                onChange={e => { setSearch(e.target.value); trackSearch(e.target.value, filtered.length) }}
+                onChange={e => { setSearch(e.target.value); setDisplayCount(PAGE_SIZE); trackSearch(e.target.value, filtered.length) }}
                 placeholder={tab === 'artists' ? 'ค้นหาศิลปิน...' : tab === 'venues' ? 'ค้นหาสถานที่...' : 'ค้นหางาน ศิลปิน หรือสถานที่...'}
                 className="bg-transparent outline-none text-[14px] flex-1 text-primary placeholder:text-muted"
               />
@@ -936,7 +956,7 @@ const [showMap, setShowMap] = useState(false)
 
             <FilterBar
               filters={filters}
-onChange={(f) => { setFilters(f); setDisplayCount(30); if (Object.keys(f).length > 0) track({ event_type: 'filter_used', value: JSON.stringify(f) }) }}
+onChange={(f) => { setFilters(f); setDisplayCount(PAGE_SIZE); if (Object.keys(f).length > 0) track({ event_type: 'filter_used', value: JSON.stringify(f) }) }}
 
               totalCount={filtered.length}
   userProvince={province}  // ← เพิ่มบรรทัดนี้
@@ -1122,32 +1142,44 @@ onChange={(f) => { setFilters(f); setDisplayCount(30); if (Object.keys(f).length
           view === 'list' && (
             <div className="flex flex-col gap-2">
 
-              {eventsToShow.map(ev => (
-                <EventRow
-                  key={ev.id}
-                  event={ev}
-                  likedIds={likedIds}
-                  toggleLike={toggleLike}
-                  attendance={attendance}
-                  toggleAttendance={toggleAttendance}
-                  followedIds={followedIds}
-                  isLoggedIn={isLoggedIn}
-                />
+              {groups.map(g => (
+                <div key={g.label} className="flex flex-col gap-2">
+                  <h2 className="text-[13px] font-medium text-muted mt-2 first:mt-0">{g.label}</h2>
+                  {g.evs.map(ev => (
+                    <EventRow
+                      key={ev.id}
+                      event={ev}
+                      likedIds={likedIds}
+                      toggleLike={toggleLike}
+                      attendance={attendance}
+                      toggleAttendance={toggleAttendance}
+                      followedIds={followedIds}
+                      isLoggedIn={isLoggedIn}
+                    />
+                  ))}
+                </div>
               ))}
 
-              {/* Load More button */}
-              {isLoggedIn && displayCount < upcomingEvents.length && (
+              {/* Load More button (ทุกคน, ครั้งละ PAGE_SIZE) */}
+              {displayCount < listAll.length && (
                 <button
-                  onClick={() => setDisplayCount(n => n + 30)}
+                  onClick={() => setDisplayCount(n => n + PAGE_SIZE)}
                   className="w-full py-3 rounded-xl text-[13px] font-medium transition-all mt-1"
                   style={{ background: 'var(--surface-1)', border: '1px solid var(--border)', color: 'var(--accent)' }}
                 >
-                  โหลดเพิ่มเติม ({upcomingEvents.length - displayCount} งาน)
+                  โหลดเพิ่มเติม ({listAll.length - displayCount} งาน)
                 </button>
               )}
 
+              {/* ลิงก์จริงไปหน้ารายการทั้งหมด (ให้ Googlebot ตามได้) */}
+              <Link href="/events"
+                className="w-full py-3 rounded-xl text-[13px] text-center transition-all"
+                style={{ border: '1px solid var(--border)', color: 'var(--text-secondary)' }}>
+                ดูงานทั้งหมดที่หน้ารายการ →
+              </Link>
+
               {/* Guest blur CTA */}
-              {!isLoggedIn && guestHidden.length > 0 && (
+              {!isLoggedIn && guestHidden.length > 0 && displayCount >= listAll.length && (
                 <div className="relative mt-2">
                   {/* Blur preview — 3 งานแรกที่ซ่อน */}
                   <div style={{ filter: 'blur(4px)', opacity: 0.4, pointerEvents: 'none' }}>
