@@ -9,6 +9,7 @@ export const revalidate = 300
 // ชื่อเทศกาลที่ใช้แสดง (ถ้าไม่มีในนี้ จะใช้ชื่อ event แรกแทน) → เพิ่มบรรทัดเมื่อมีเทศกาลใหม่
 const NAMES: Record<string, string> = {
   'big-mountain-2026': 'Big Mountain 2026',
+  'faad-nark-2027': 'เทศกาลดนตรีแฝดนรก 2027',
 }
 
 async function getSchedule(slug: string) {

@@ -12,6 +12,8 @@ const STAGE_COLORS: Record<string, { bg: string; text: string; border: string }>
   'หมู่ 3': { bg: 'rgba(245,158,11,.12)', text: '#D97706', border: 'rgba(245,158,11,.3)' },
   'หมู่ 4': { bg: 'rgba(239,68,68,.12)',  text: '#DC2626', border: 'rgba(239,68,68,.3)' },
   'หมู่ 5': { bg: 'rgba(124,58,237,.12)', text: '#7C3AED', border: 'rgba(124,58,237,.3)' },
+  'เวที 1': { bg: 'rgba(168,85,247,.12)', text: '#9333EA', border: 'rgba(168,85,247,.3)' },
+  'เวที 2': { bg: 'rgba(16,185,129,.12)', text: '#059669', border: 'rgba(16,185,129,.3)' },
   'Silence Disco': { bg: 'rgba(236,72,153,.12)', text: '#DB2777', border: 'rgba(236,72,153,.3)' },
 }
 
