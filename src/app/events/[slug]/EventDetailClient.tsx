@@ -684,10 +684,10 @@ async function reportPhoto(photoId: string) {
               </a>
             )}
 
-            {/* BM2026 Schedule link */}
-            {(['3d274aa7-12aa-44e2-a8aa-758840fbe138','148415dd-b31e-4de7-a0c6-6dbc16205f30'].includes(event.id)) && (
+            {/* ตารางเวที (Schedule) — โผล่เฉพาะงานที่ตั้ง events.schedule_slug */}
+            {event.schedule_slug && (
               <Link
-                href="/schedule/big-mountain-2026"
+                href={`/schedule/${encodeURIComponent(event.schedule_slug)}`}
                 className="flex items-center justify-center gap-2 w-full py-3 rounded-xl text-[14px] font-medium transition-all"
                 style={{ background: 'var(--surface-2)', color: 'var(--accent)', border: '1px solid var(--accent)' }}>
                 🗓 ดู Schedule & ตั้งเตือนวง
