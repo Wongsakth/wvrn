@@ -392,10 +392,17 @@ export default function EventsAdminPage() {
         is_free: form.is_free, province: form.province, country: form.country || 'TH',
         ticket_sale_start: form.ticket_sale_start || null, ticket_sale_end: form.ticket_sale_end || null,
         featured_type: form.featured_type || null,
-        slug: form.title
-          ? (form.title.toLowerCase().replace(/[^a-z0-9\u0e00-\u0e7f\s]/g,'').replace(/\s+/g,'-').replace(/-+/g,'-').trim())
-            + '-' + Math.random().toString(36).slice(2,8)
-          : null,
+      }
+      // slug: สร้างเฉพาะตอนเพิ่มงานใหม่ หรืองานเดิมที่ยังไม่มี slug
+      // (ห้ามสร้างใหม่ทุกครั้งที่แก้ไข เพราะ URL ที่ Google index แล้วจะเปลี่ยนและกลายเป็น 404)
+      if (!editTarget || !editTarget.slug) {
+        const base = form.title
+          .normalize('NFKC').toLowerCase()
+          .replace(/[^a-z0-9\u0e00-\u0e7f]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .slice(0, 80)
+          .replace(/-+$/g, '')
+        ;(payload as any).slug = (base || 'event') + '-' + Math.random().toString(36).slice(2, 8)
       }
       let eventId = editTarget?.id
       let isNewEvent = false

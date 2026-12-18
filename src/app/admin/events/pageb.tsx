@@ -63,8 +63,10 @@ const EMPTY_FORM = {
   ticket_price_min: '', ticket_price_max: '', ticket_url: '',
   poster_url: '', is_free: false, province: 'กรุงเทพมหานคร', country: 'TH',
   category_id: '' as string, artist_ids: [] as string[],
-  artist_orders: {} as Record<string, number>,
-  artist_times:  {} as Record<string, string>,
+  artist_orders:    {} as Record<string, number>,
+  artist_times:     {} as Record<string, string>,
+  artist_end_times: {} as Record<string, string>,
+  artist_stages:    {} as Record<string, string>,
   ticket_sale_start: '', ticket_sale_end: '',
   featured_type: '' as '' | 'partner' | 'wvrn_picks',
 }
@@ -92,11 +94,12 @@ const PIE_COLORS = ['#1D9E75','#F59E0B','#E24B4A','#6B7280','#D4537E']
 
 // ─── Sortable Artist Row ──────────────────────────────────
 function SortableArtistRow({
-  id, idx, name, time, minTime,
-  onTimeChange, onRemove,
+  id, idx, name, time, endTime, stage, minTime,
+  onTimeChange, onEndTimeChange, onStageChange, onRemove,
 }: {
-  id: string; idx: number; name: string; time: string; minTime: string
-  onTimeChange: (v: string) => void; onRemove: () => void
+  id: string; idx: number; name: string; time: string; endTime: string; stage: string; minTime: string
+  onTimeChange: (v: string) => void; onEndTimeChange: (v: string) => void
+  onStageChange: (v: string) => void; onRemove: () => void
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id })
   const style = {
@@ -106,33 +109,53 @@ function SortableArtistRow({
     zIndex: isDragging ? 10 : undefined,
   }
   const timeOpts = TIME_OPTIONS_10.filter(t => !minTime || t >= minTime)
+  const endTimeOpts = TIME_OPTIONS_10.filter(t => !time || t > time)
 
   return (
     <div ref={setNodeRef} style={style}
-      className="flex items-center gap-2 text-[12px] px-2 py-1.5 rounded-lg select-none"
-      style2={{ background: isDragging ? 'var(--surface-2)' : 'transparent', border: isDragging ? '1px solid var(--border)' : '1px solid transparent' }}>
-      {/* Drag handle */}
-      <span {...attributes} {...listeners}
-        className="cursor-grab active:cursor-grabbing text-muted shrink-0 touch-none"
-        style={{ lineHeight: 1 }}>
-        ⠿
-      </span>
-      {/* Number */}
-      <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-medium shrink-0"
-        style={{ background: 'var(--accent-muted)', color: 'var(--accent)' }}>{idx + 1}</span>
-      {/* Name */}
-      <span className="flex-1 text-primary truncate min-w-0">{name}</span>
-      {/* Time dropdown */}
-      <select value={time} onChange={e => onTimeChange(e.target.value)}
-        className="input-theme text-[11px] py-1 px-1 rounded-lg shrink-0"
-        style={{ width: 72 }}>
-        <option value="">เวลา</option>
-        {timeOpts.map(t => <option key={t} value={t}>{t}</option>)}
-      </select>
-      {/* Remove */}
-      <button onClick={onRemove} className="icon-btn w-6 h-6 shrink-0" style={{ color: '#E24B4A' }}>
-        <X size={11} />
-      </button>
+      className="flex flex-col gap-1 text-[12px] px-2 py-2 rounded-lg select-none"
+      style={{ background: isDragging ? 'var(--surface-2)' : 'transparent', border: isDragging ? '1px solid var(--border)' : '1px solid transparent' }}>
+      <div className="flex items-center gap-2">
+        {/* Drag handle */}
+        <span {...attributes} {...listeners}
+          className="cursor-grab active:cursor-grabbing text-muted shrink-0 touch-none"
+          style={{ lineHeight: 1 }}>
+          ⠿
+        </span>
+        {/* Number */}
+        <span className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-medium shrink-0"
+          style={{ background: 'var(--accent-muted)', color: 'var(--accent)' }}>{idx + 1}</span>
+        {/* Name */}
+        <span className="flex-1 text-primary truncate min-w-0 font-medium">{name}</span>
+        {/* Remove */}
+        <button onClick={onRemove} className="icon-btn w-6 h-6 shrink-0" style={{ color: '#E24B4A' }}>
+          <X size={11} />
+        </button>
+      </div>
+      <div className="flex items-center gap-1.5 pl-7">
+        {/* Stage input */}
+        <input
+          value={stage} onChange={e => onStageChange(e.target.value)}
+          placeholder="เวที"
+          className="input-theme text-[11px] py-1 px-2 rounded-lg"
+          style={{ width: 90 }}
+        />
+        {/* Start time */}
+        <select value={time} onChange={e => onTimeChange(e.target.value)}
+          className="input-theme text-[11px] py-1 px-1 rounded-lg shrink-0"
+          style={{ width: 70 }}>
+          <option value="">เริ่ม</option>
+          {timeOpts.map(t => <option key={t} value={t}>{t}</option>)}
+        </select>
+        <span className="text-muted text-[10px]">–</span>
+        {/* End time */}
+        <select value={endTime} onChange={e => onEndTimeChange(e.target.value)}
+          className="input-theme text-[11px] py-1 px-1 rounded-lg shrink-0"
+          style={{ width: 70 }}>
+          <option value="">จบ</option>
+          {endTimeOpts.map(t => <option key={t} value={t}>{t}</option>)}
+        </select>
+      </div>
     </div>
   )
 }
@@ -196,7 +219,7 @@ export default function EventsAdminPage() {
     setLoading(true)
     try {
       const [evRes, arRes, veRes, catRes] = await Promise.all([
-        sb.from('events').select('*, venue:venues(name,province), event_artists(sort_order,start_time,is_headliner,artist:artists(id,name))').is('deleted_at', null).order('start_date', { ascending: false }),
+        sb.from('events').select('*, venue:venues(name,province), event_artists(sort_order,start_time,end_time,stage,is_headliner,artist:artists(id,name))').is('deleted_at', null).order('start_date', { ascending: false }),
         sb.from('artists').select('id,name,name_en').is('deleted_at', null).order('name_en', { nullsFirst: false }).order('name'),
         sb.from('venues').select('id,name,province').is('deleted_at', null).order('name'),
         sb.from('event_categories').select('id,name,name_th').eq('is_active', true).order('sort_order'),
@@ -316,12 +339,16 @@ export default function EventsAdminPage() {
 
   function openEdit(ev: any) {
     setEditTarget(ev)
-    const orders: Record<string, number> = {}
-    const times:  Record<string, string> = {}
+    const orders:   Record<string, number> = {}
+    const times:    Record<string, string> = {}
+    const endTimes: Record<string, string> = {}
+    const stages:   Record<string, string> = {}
     ev.event_artists?.forEach((ea: any) => {
       if (!ea.artist) return
       orders[ea.artist.id] = ea.sort_order ?? 0
-      if (ea.start_time) times[ea.artist.id] = ea.start_time.slice(0, 5)
+      if (ea.start_time) times[ea.artist.id]    = ea.start_time.slice(0, 5)
+      if (ea.end_time)   endTimes[ea.artist.id] = ea.end_time.slice(0, 5)
+      if (ea.stage)      stages[ea.artist.id]   = ea.stage
     })
     const sortedArtistIds = [...(ev.event_artists ?? [])]
       .filter((ea: any) => ea.artist)
@@ -339,6 +366,7 @@ export default function EventsAdminPage() {
       ticket_url: ev.ticket_url ?? '', poster_url: ev.poster_url ?? '',
       is_free: ev.is_free, province: ev.province, country: ev.country ?? 'TH',
       artist_ids: sortedArtistIds, artist_orders: orders, artist_times: times,
+      artist_end_times: endTimes, artist_stages: stages,
       ticket_sale_start: ev.ticket_sale_start ? ev.ticket_sale_start.slice(0,16) : '',
       ticket_sale_end:   ev.ticket_sale_end   ? ev.ticket_sale_end.slice(0,16)   : '',
       featured_type: ev.featured_type ?? '',
@@ -388,6 +416,8 @@ export default function EventsAdminPage() {
               sort_order: form.artist_orders[aid] ?? idx + 1,
               is_headliner: (form.artist_orders[aid] ?? idx + 1) === 1,
               start_time: form.artist_times[aid] || null,
+              end_time:   form.artist_end_times[aid] || null,
+              stage:      form.artist_stages[aid] || null,
             }))
           )
         }
@@ -464,13 +494,16 @@ export default function EventsAdminPage() {
     setForm(f => {
       const has = f.artist_ids.includes(id)
       if (has) {
-        const newIds = f.artist_ids.filter(x => x !== id)
-        const newOrders = { ...f.artist_orders }; const newTimes = { ...f.artist_times }
-        delete newOrders[id]; delete newTimes[id]
-        return { ...f, artist_ids: newIds, artist_orders: newOrders, artist_times: newTimes }
+        const newIds      = f.artist_ids.filter(x => x !== id)
+        const newOrders   = { ...f.artist_orders }
+        const newTimes    = { ...f.artist_times }
+        const newEndTimes = { ...f.artist_end_times }
+        const newStages   = { ...f.artist_stages }
+        delete newOrders[id]; delete newTimes[id]; delete newEndTimes[id]; delete newStages[id]
+        return { ...f, artist_ids: newIds, artist_orders: newOrders, artist_times: newTimes, artist_end_times: newEndTimes, artist_stages: newStages }
       } else {
         const nextOrder = f.artist_ids.length + 1
-        return { ...f, artist_ids: [...f.artist_ids, id], artist_orders: { ...f.artist_orders, [id]: nextOrder }, artist_times: { ...f.artist_times, [id]: f.start_time || '' } }
+        return { ...f, artist_ids: [...f.artist_ids, id], artist_orders: { ...f.artist_orders, [id]: nextOrder }, artist_times: { ...f.artist_times, [id]: f.start_time || '' }, artist_end_times: { ...f.artist_end_times, [id]: '' }, artist_stages: { ...f.artist_stages, [id]: '' } }
       }
     })
   }
@@ -898,8 +931,12 @@ export default function EventsAdminPage() {
                               key={id} id={id} idx={idx}
                               name={a.name}
                               time={form.artist_times[id] || ''}
+                              endTime={form.artist_end_times[id] || ''}
+                              stage={form.artist_stages[id] || ''}
                               minTime={minTime}
                               onTimeChange={v => setForm(f => ({ ...f, artist_times: { ...f.artist_times, [id]: v } }))}
+                              onEndTimeChange={v => setForm(f => ({ ...f, artist_end_times: { ...f.artist_end_times, [id]: v } }))}
+                              onStageChange={v => setForm(f => ({ ...f, artist_stages: { ...f.artist_stages, [id]: v } }))}
                               onRemove={() => toggleArtist(id)}
                             />
                           )
