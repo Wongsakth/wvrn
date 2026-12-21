@@ -218,8 +218,24 @@ export default function EventsAdminPage() {
   async function load() {
     setLoading(true)
     try {
+      // โหลดงานทั้งหมดทีละ 1,000 แถว (เดิมโดนเพดานของเซิร์ฟเวอร์ตัดที่ 3,000 งาน ทำให้งานเก่าค้นไม่เจอ)
+      async function loadAllEvents() {
+        const all: any[] = []
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await sb.from('events')
+            .select('*, venue:venues(name,province), event_artists(sort_order,start_time,end_time,stage,is_headliner,artist:artists(id,name,name_en))')
+            .is('deleted_at', null)
+            .order('start_date', { ascending: false })
+            .order('id')
+            .range(from, from + 999)
+          if (error) return { data: all, error }
+          all.push(...(data || []))
+          if (!data || data.length < 1000) break
+        }
+        return { data: all, error: null as any }
+      }
       const [evRes, arRes, veRes, catRes] = await Promise.all([
-        sb.from('events').select('*, venue:venues(name,province), event_artists(sort_order,start_time,end_time,stage,is_headliner,artist:artists(id,name))').is('deleted_at', null).order('start_date', { ascending: false }),
+        loadAllEvents(),
         sb.from('artists').select('id,name,name_en').is('deleted_at', null).order('name_en', { nullsFirst: false }).order('name'),
         sb.from('venues').select('id,name,province').is('deleted_at', null).order('name'),
         sb.from('event_categories').select('id,name,name_th').eq('is_active', true).order('sort_order'),
@@ -299,10 +315,13 @@ export default function EventsAdminPage() {
     // search
     if (search) {
       const q = search.toLowerCase()
+      // ค้นจาก ชื่องาน / slug (ภาษาอังกฤษ) / จังหวัด / สถานที่ / ชื่อศิลปินทั้งไทยและอังกฤษ
       list = list.filter(e =>
-        e.title.toLowerCase().includes(q) ||
+        e.title?.toLowerCase().includes(q) ||
+        e.slug?.toLowerCase().includes(q) ||
         e.province?.includes(search) ||
-        e.artists?.some((a: any) => a.name.toLowerCase().includes(q))
+        e.venue?.name?.toLowerCase().includes(q) ||
+        e.artists?.some((a: any) => a.name?.toLowerCase().includes(q) || a.name_en?.toLowerCase().includes(q))
       )
     }
 
