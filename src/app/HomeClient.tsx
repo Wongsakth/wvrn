@@ -1469,7 +1469,8 @@ function EventRow({
   const attendStatus = attendance.get(event.id) || null
   const isFollowed = event.artists?.some((a: any) => followedIds.has(a.id))
   const featured = event.featured_type
-  const poster   = event.poster_url
+  // งานไม่มีโปสเตอร์ + มีศิลปินคนเดียว (เช่น ร้าน/Pub/Bar) → ใช้รูปศิลปินเป็นปก
+  const poster   = event.poster_url || (event.artists?.length === 1 ? event.artists[0]?.image_url : null) || null
 
   function goDetail() { // แค่ track (การนำทางทำโดย <Link> ด้านล่าง)
     track({

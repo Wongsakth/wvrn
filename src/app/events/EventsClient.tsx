@@ -381,7 +381,8 @@ function EventRow({ ev, myType, isFollowed, featured }: {
   const start   = parseISO(ev.start_date)
   const todayMid = new Date(); todayMid.setHours(0,0,0,0)
   const days    = differenceInDays(start, todayMid)
-  const poster  = ev.poster_url
+  // ไม่มีโปสเตอร์ + ศิลปินคนเดียว → ใช้รูปศิลปินเป็นปก
+  const poster  = ev.poster_url || (ev.artists?.length === 1 ? ev.artists[0]?.image_url : null) || null
   const [goingCount,      setGoingCount]      = useState<number | null>(null)
   const [interestedCount, setInterestedCount] = useState<number | null>(null)
   const sb = createClient()
