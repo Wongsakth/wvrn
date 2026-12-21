@@ -1794,98 +1794,95 @@ function EventRow({
       </div>
       )}
 
-      {/* ── Compact (grid 3 คอลัมน์): การ์ดแนวตั้ง ── */}
+      {/* ── Compact (grid 3 คอลัมน์): รูปเต็มการ์ด ตัวหนังสืออยู่บนรูป ── */}
       {featured !== 'partner' && compact && (
-      <div className="flex flex-col flex-1" style={{ background: 'var(--surface-1)' }}>
-        {/* Poster + วันที่ */}
-        <div className="relative" style={{ height: 150, background: 'var(--surface-2)' }}>
-          {poster
-            ? <img src={poster} alt={event.title} className="w-full h-full object-cover" style={{ display: 'block' }} />
-            : <div className="w-full h-full flex items-center justify-center" style={{ background: 'var(--accent-muted)' }}>
-                <Music size={30} style={{ color: 'var(--accent)', opacity: .4 }} />
-              </div>}
-          <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(0,0,0,.7)', borderRadius: 8, padding: '4px 8px', textAlign: 'center', backdropFilter: 'blur(4px)' }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: '#f472b6', lineHeight: 1 }}>{format(start, 'd')}</div>
-            <div style={{ fontSize: 9, color: '#a1a1aa', textTransform: 'uppercase' }}>{format(start, 'MMM')}</div>
-            {untilLabel(event) && <div style={{ fontSize: 9, color: '#f472b6', marginTop: 2, whiteSpace: 'nowrap' }}>{untilLabel(event)}</div>}
-          </div>
-          {featured === 'wvrn_picks' && (
-            <span style={{ position: 'absolute', top: 8, right: 8, background: '#7C3AED', color: '#EEEDFE', fontSize: 9, fontWeight: 700, borderRadius: 6, padding: '2px 6px' }}>⚡ PICKS</span>
-          )}
-        </div>
+      <div className="relative flex-1" style={{ minHeight: 340, background: 'linear-gradient(135deg, #1a0a2e, #3d1a5e)' }}>
+        {/* รูปเต็มการ์ด */}
+        {poster
+          ? <img src={poster} alt={event.title} className="absolute inset-0 w-full h-full object-cover" style={{ objectPosition: 'center 25%' }} />
+          : <div className="absolute inset-0 flex items-start justify-center pt-16">
+              <Music size={44} style={{ color: '#fff', opacity: .18 }} />
+            </div>}
+        {/* ไล่สีดำด้านล่าง ให้ตัวหนังสืออ่านออก */}
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,.92) 0%, rgba(0,0,0,.7) 38%, rgba(0,0,0,.15) 68%, transparent 100%)' }} />
 
-        {/* Body */}
-        <div className="flex-1 p-3 min-w-0 flex flex-col">
-          {isFollowed && (
-            <span className="self-start text-[10px] px-2 py-0.5 rounded-full bg-pink-500/10 text-pink-400 mb-1.5">ติดตาม</span>
-          )}
-          <h3 className="font-semibold text-[14px] leading-snug text-primary mb-1"
-            style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+        {/* ป้ายวันที่ */}
+        <div style={{ position: 'absolute', top: 8, left: 8, background: 'rgba(0,0,0,.7)', borderRadius: 8, padding: '4px 8px', textAlign: 'center', backdropFilter: 'blur(4px)' }}>
+          <div style={{ fontSize: 15, fontWeight: 700, color: '#f472b6', lineHeight: 1 }}>{format(start, 'd')}</div>
+          <div style={{ fontSize: 9, color: '#d4d4d8', textTransform: 'uppercase' }}>{format(start, 'MMM')}</div>
+          {untilLabel(event) && <div style={{ fontSize: 9, color: '#f472b6', marginTop: 2, whiteSpace: 'nowrap' }}>{untilLabel(event)}</div>}
+        </div>
+        {(featured === 'wvrn_picks' || isFollowed) && (
+          <div className="absolute top-2 right-2 flex gap-1">
+            {isFollowed && <span style={{ background: 'rgba(236,72,153,.85)', color: '#fff', fontSize: 9, fontWeight: 600, borderRadius: 6, padding: '2px 6px' }}>ติดตาม</span>}
+            {featured === 'wvrn_picks' && <span style={{ background: '#7C3AED', color: '#EEEDFE', fontSize: 9, fontWeight: 700, borderRadius: 6, padding: '2px 6px' }}>⚡ PICKS</span>}
+          </div>
+        )}
+
+        {/* เนื้อหาบนรูป */}
+        <div className="absolute left-0 right-0 bottom-0 p-3 min-w-0">
+          <h3 className="font-semibold text-[15px] leading-snug mb-1"
+            style={{ color: '#fff', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', textShadow: '0 1px 3px rgba(0,0,0,.6)' }}>
             {event.title}
           </h3>
           {event.artists?.length > 0 && (
-            <p className="text-[11px] text-muted truncate">
+            <p className="text-[12px] truncate" style={{ color: 'rgba(255,255,255,.8)' }}>
               {event.artists.slice(0, 2).map((a: any) => a.name_en || a.name).join(', ')}
               {event.artists.length > 2 && ` และอีก ${event.artists.length - 2}`}
             </p>
           )}
-          <div className="flex flex-col gap-0.5 mt-1.5 text-[11px] text-muted">
+          <div className="flex flex-wrap gap-x-3 gap-y-0.5 mt-1 text-[11px]" style={{ color: 'rgba(255,255,255,.7)' }}>
             {event.venue && <span className="flex items-center gap-1 min-w-0"><MapPin size={11} className="shrink-0" /><span className="truncate">{event.venue.name}</span></span>}
             {event.start_time && <span className="flex items-center gap-1"><Clock size={11} />{event.start_time.slice(0,5)}</span>}
           </div>
 
-          {!isPast && (
-            <div className="relative z-10 flex gap-1.5 mt-2" onClick={e => e.stopPropagation()}>
-              <button
-                onClick={e => { e.stopPropagation(); toggleInteraction('interested') }}
-                className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] transition-all"
-                style={{
-                  border: `0.5px solid ${myType === 'interested' ? '#EC4899' : 'var(--border)'}`,
-                  background: myType === 'interested' ? 'rgba(236,72,153,.1)' : 'var(--surface-2)',
-                  color: myType === 'interested' ? '#EC4899' : 'var(--text-secondary)',
-                }}>
-                <Heart size={11} fill={myType === 'interested' ? '#EC4899' : 'none'} />
-                สนใจ{interestedCount > 0 && <span className="opacity-70 ml-0.5">· {interestedCount}</span>}
-              </button>
-              <button
-                onClick={e => { e.stopPropagation(); toggleInteraction('going') }}
-                className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] transition-all"
-                style={{
-                  border: `0.5px solid ${myType === 'going' ? '#10B981' : 'var(--border)'}`,
-                  background: myType === 'going' ? 'rgba(16,185,129,.1)' : 'var(--surface-2)',
-                  color: myType === 'going' ? '#10B981' : 'var(--text-secondary)',
-                }}>
-                <Users size={11} />
-                จะไป{goingCount > 0 && <span className="opacity-70 ml-0.5">· {goingCount}</span>}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Footer: ราคา + ซื้อบัตร + ปฏิทิน */}
-        <div className="flex items-center justify-between px-3 py-2 border-t border-[var(--border)]">
-          <span className="text-[12px] font-semibold"
-            style={{ color: featured === 'wvrn_picks' ? '#A78BFA' : 'var(--accent)' }}>
-            {formatPrice(event)}
-          </span>
-          {!isPast && (
-            <div className="relative z-10 flex items-center gap-1.5">
-              {event.ticket_url && (
-                <a href={event.ticket_url} target="_blank" rel="noopener noreferrer"
-                  onClick={e => e.stopPropagation()}
-                  className="flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-medium"
-                  style={{ background: 'var(--accent)', color: 'white' }} title="ซื้อบัตร">
-                  <Ticket size={11} /> ซื้อบัตร
-                </a>
-              )}
-              <button
-                onClick={e => { e.stopPropagation(); window.open(googleCalendarUrl(event), '_blank') }}
-                className="w-7 h-7 flex items-center justify-center rounded-lg border border-[var(--border)] hover:bg-[var(--surface-2)]"
-                title="เพิ่มในปฏิทิน">
-                <CalendarPlus size={13} className="text-muted" />
-              </button>
-            </div>
-          )}
+          {/* ปุ่ม + ราคา */}
+          <div className="flex items-center justify-between gap-2 mt-2.5">
+            <span className="text-[13px] font-semibold" style={{ color: featured === 'wvrn_picks' ? '#C4B5FD' : '#f9a8d4' }}>
+              {formatPrice(event)}
+            </span>
+            {!isPast && (
+              <div className="relative z-10 flex items-center gap-1.5" onClick={e => e.stopPropagation()}>
+                <button
+                  onClick={e => { e.stopPropagation(); toggleInteraction('interested') }}
+                  className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px]"
+                  style={{
+                    border: `0.5px solid ${myType === 'interested' ? '#EC4899' : 'rgba(255,255,255,.35)'}`,
+                    background: myType === 'interested' ? 'rgba(236,72,153,.35)' : 'rgba(0,0,0,.45)',
+                    color: myType === 'interested' ? '#f9a8d4' : '#fff', backdropFilter: 'blur(4px)',
+                  }} title="สนใจ">
+                  <Heart size={12} fill={myType === 'interested' ? '#EC4899' : 'none'} />
+                  {interestedCount > 0 && <span>{interestedCount}</span>}
+                </button>
+                <button
+                  onClick={e => { e.stopPropagation(); toggleInteraction('going') }}
+                  className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px]"
+                  style={{
+                    border: `0.5px solid ${myType === 'going' ? '#10B981' : 'rgba(255,255,255,.35)'}`,
+                    background: myType === 'going' ? 'rgba(16,185,129,.35)' : 'rgba(0,0,0,.45)',
+                    color: myType === 'going' ? '#6ee7b7' : '#fff', backdropFilter: 'blur(4px)',
+                  }} title="จะไป">
+                  <Users size={12} />
+                  {goingCount > 0 && <span>{goingCount}</span>}
+                </button>
+                <button
+                  onClick={e => { e.stopPropagation(); window.open(googleCalendarUrl(event), '_blank') }}
+                  className="px-2 py-1 rounded-lg"
+                  style={{ border: '0.5px solid rgba(255,255,255,.35)', background: 'rgba(0,0,0,.45)', color: '#fff', backdropFilter: 'blur(4px)' }}
+                  title="เพิ่มในปฏิทิน">
+                  <CalendarPlus size={12} />
+                </button>
+                {event.ticket_url && (
+                  <a href={event.ticket_url} target="_blank" rel="noopener noreferrer"
+                    onClick={e => e.stopPropagation()}
+                    className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium"
+                    style={{ background: 'var(--accent)', color: '#fff' }} title="ซื้อบัตร">
+                    <Ticket size={12} />
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </div>
       )}
