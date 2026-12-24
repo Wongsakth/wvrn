@@ -68,6 +68,22 @@ const getEvent = cache(async (rawParam: string) => {
   return { ...data, artists }
 })
 
+// งานถัดไปของศิลปิน (เฉพาะงานที่มีศิลปินคนเดียว) ดึงฝั่งเซิร์ฟเวอร์ให้ลิงก์อยู่ใน HTML ที่ Google เห็น
+async function getArtistUpcoming(event: any) {
+  if (event.artists?.length !== 1 || !event.artists[0]?.id) return []
+  const sb = createServerClient()
+  const { data } = await sb
+    .from('events')
+    .select('id,title,slug,start_date,end_date,province,venue:venues(name),event_artists!inner(artist_id)')
+    .eq('event_artists.artist_id', event.artists[0].id)
+    .gte('start_date', todayBkk())
+    .is('deleted_at', null)
+    .neq('id', event.id)
+    .order('start_date', { ascending: true })
+    .limit(3)
+  return (data ?? []).map(({ event_artists, ...ev }: any) => ev)
+}
+
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const event = await getEvent(params.slug)
   if (!event) return { title: 'ไม่พบงานนี้', robots: { index: false, follow: false } }
@@ -195,11 +211,12 @@ export default async function EventPage({ params }: { params: { slug: string } }
   }
 
   const jsonLd = JSON.stringify(buildJsonLd(event)).replace(/</g, '\\u003c')
+  const artistUpcoming = await getArtistUpcoming(event)
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      <EventDetailClient key={event.id} initialEvent={event} />
+      <EventDetailClient key={event.id} initialEvent={event} artistUpcoming={artistUpcoming} />
     </>
   )
 }

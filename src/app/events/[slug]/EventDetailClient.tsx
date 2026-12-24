@@ -270,7 +270,7 @@ function EventMassTravelCard({ venue, eventId }: { venue: any; eventId: string }
   )
 }
 
-export default function EventDetailClient({ initialEvent }: { initialEvent: any }) {
+export default function EventDetailClient({ initialEvent, artistUpcoming }: { initialEvent: any; artistUpcoming?: any[] }) {
   const event = initialEvent
   const [liked,      setLiked]      = useState(false)
   const [saved,      setSaved]      = useState(false)
@@ -805,6 +805,11 @@ async function reportPhoto(photoId: string) {
               </div>
             )}
 
+            {/* งานถัดไปของศิลปิน (เฉพาะงานที่มีศิลปินคนเดียว) */}
+            {event.artists?.length === 1 && (
+              <ArtistUpcomingEvents artist={event.artists[0]} currentEventId={event.id} initial={artistUpcoming} />
+            )}
+
             {/* Disclaimer */}
             <div className="rounded-xl p-3 flex items-start gap-2"
               style={{ background: 'rgba(186,117,23,.06)', border: '1px solid rgba(186,117,23,.15)' }}>
@@ -835,6 +840,72 @@ async function reportPhoto(photoId: string) {
             )}
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── งานที่ใกล้ที่สุดของศิลปิน (ใช้กับงานที่มีศิลปินคนเดียว) ───
+function ArtistUpcomingEvents({ artist, currentEventId, initial }: { artist: any; currentEventId: string; initial?: any[] }) {
+  const [items, setItems] = useState<any[]>(initial ?? [])
+  const sb = createClient()
+
+  useEffect(() => {
+    if (!artist?.id || initial !== undefined) return  // มีข้อมูลจากเซิร์ฟเวอร์แล้ว ไม่ต้องดึงซ้ำ
+    let cancelled = false
+    async function load() {
+      const today = new Date().toISOString().slice(0, 10)
+      const { data } = await sb
+        .from('events')
+        .select('id,title,slug,start_date,end_date,province,venue:venues(name),event_artists!inner(artist_id)')
+        .eq('event_artists.artist_id', artist.id)
+        .gte('start_date', today)
+        .is('deleted_at', null)
+        .neq('id', currentEventId)
+        .order('start_date', { ascending: true })
+        .limit(3)
+      if (!cancelled) setItems(data || [])
+    }
+    load()
+    return () => { cancelled = true }
+  }, [artist?.id, currentEventId])
+
+  if (items.length === 0) return null
+
+  return (
+    <div className="rounded-xl overflow-hidden"
+      style={{ background: 'var(--surface-1)', border: '1px solid var(--border)' }}>
+      <div className="px-4 py-3 flex items-center justify-between gap-2"
+        style={{ borderBottom: '1px solid var(--border)', background: 'var(--surface-2)' }}>
+        <span className="text-[12px] font-medium text-primary truncate">งานถัดไปของ {artist.name}</span>
+        <Link href={`/artists/${artist.slug || artist.id}`} prefetch={false}
+          className="text-[11px] shrink-0" style={{ color: 'var(--accent)', textDecoration: 'none' }}>
+          ดูทั้งหมด
+        </Link>
+      </div>
+      <div className="flex flex-col">
+        {items.map((ev, i) => {
+          const d = parseISO(ev.start_date)
+          const place = ev.venue?.name || ev.province
+          return (
+            <Link key={ev.id} href={`/events/${ev.slug || ev.id}`} prefetch={false}
+              className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--surface-2)]"
+              style={{ textDecoration: 'none', borderTop: i === 0 ? 'none' : '1px solid var(--border)' }}>
+              <div className="shrink-0 w-11 rounded-lg py-1 text-center"
+                style={{ background: 'var(--accent-muted)', color: 'var(--accent)' }}>
+                <div className="text-[15px] font-semibold leading-none">{format(d, 'd')}</div>
+                <div className="text-[9px] mt-0.5">{format(d, 'MMM', { locale: th })}</div>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[12px] font-medium text-primary leading-snug"
+                  style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                  {ev.title}
+                </p>
+                {place && <p className="text-[11px] text-muted mt-0.5 truncate">{place}</p>}
+              </div>
+            </Link>
+          )
+        })}
       </div>
     </div>
   )
