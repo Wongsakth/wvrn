@@ -160,6 +160,19 @@ function SortableArtistRow({
   )
 }
 
+// ── วันเวลาเปิด/ปิดขายบัตร: ช่อง datetime-local ใช้เวลาไทยเสมอ ──
+// DB เก็บ timestamptz (UTC) → แสดงเป็นเวลาไทย, บันทึกต้องแนบ +07:00 ไม่งั้น DB ตีเป็น UTC (เลื่อน 7 ชม.)
+function toBkkInput(iso?: string | null) {
+  if (!iso) return ''
+  const t = new Date(iso).getTime()
+  if (isNaN(t)) return ''
+  return new Date(t + 7 * 3600000).toISOString().slice(0, 16)   // YYYY-MM-DDTHH:mm เวลาไทย
+}
+function fromBkkInput(v?: string | null) {
+  if (!v) return null
+  return `${v.slice(0, 16)}:00+07:00`
+}
+
 export default function EventsAdminPage() {
   const [events,        setEvents]        = useState<any[]>([])
   const [deletedEvents, setDeletedEvents] = useState<any[]>([])
@@ -386,8 +399,8 @@ export default function EventsAdminPage() {
       is_free: ev.is_free, province: ev.province, country: ev.country ?? 'TH',
       artist_ids: sortedArtistIds, artist_orders: orders, artist_times: times,
       artist_end_times: endTimes, artist_stages: stages,
-      ticket_sale_start: ev.ticket_sale_start ? ev.ticket_sale_start.slice(0,16) : '',
-      ticket_sale_end:   ev.ticket_sale_end   ? ev.ticket_sale_end.slice(0,16)   : '',
+      ticket_sale_start: toBkkInput(ev.ticket_sale_start),
+      ticket_sale_end:   toBkkInput(ev.ticket_sale_end),
       featured_type: ev.featured_type ?? '',
     })
     setShowForm(true)
@@ -409,7 +422,7 @@ export default function EventsAdminPage() {
         ticket_price_max: form.is_free ? null : (form.ticket_price_max ? parseInt(form.ticket_price_max) : null),
         ticket_url: form.ticket_url.trim() || null, poster_url: form.poster_url.trim() || null,
         is_free: form.is_free, province: form.province, country: form.country || 'TH',
-        ticket_sale_start: form.ticket_sale_start || null, ticket_sale_end: form.ticket_sale_end || null,
+        ticket_sale_start: fromBkkInput(form.ticket_sale_start), ticket_sale_end: fromBkkInput(form.ticket_sale_end),
         featured_type: form.featured_type || null,
       }
       // slug: สร้างเฉพาะตอนเพิ่มงานใหม่ หรืองานเดิมที่ยังไม่มี slug
