@@ -10,10 +10,19 @@ import {
   MapPin, Clock, ChevronRight, Music, ExternalLink, Flame, Loader2,
 } from 'lucide-react'
 import { cn, genreTagClass, formatPrice } from '@/lib/utils'
-import { format, parseISO } from 'date-fns'
+import { format, parseISO, differenceInCalendarDays } from 'date-fns'
 import { th } from 'date-fns/locale'
 import toast from 'react-hot-toast'
 import BackButton from '@/components/ui/BackButton'
+
+// ป้ายนับถอยหลัง: วันนี้ / พรุ่งนี้ / อีก N วัน (อิงวันที่ตามเวลากรุงเทพ)
+function dayBadge(startDate: string, today: string): { text: string; level: 0 | 1 | 2 } | null {
+  const n = differenceInCalendarDays(parseISO(startDate), parseISO(today))
+  if (n === 0) return { text: 'วันนี้', level: 0 }
+  if (n === 1) return { text: 'พรุ่งนี้', level: 1 }
+  if (n > 1)  return { text: `อีก ${n} วัน`, level: 2 }
+  return null
+}
 
 function TikTokIcon({ size = 14 }: { size?: number }) {
   return (
@@ -33,7 +42,7 @@ export default function ArtistDetailClient({ artist, initialEvents }: Props) {
   const { user } = useAuth()
   const sb = createClient()
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }) // YYYY-MM-DD เวลาไทย
   const upcoming = initialEvents.filter(ev => ev.start_date >= today).sort((a, b) => a.start_date.localeCompare(b.start_date))
   const past     = initialEvents.filter(ev => ev.start_date <  today).sort((a, b) => b.start_date.localeCompare(a.start_date))
   const [showPast, setShowPast] = useState(false)
@@ -239,10 +248,29 @@ export default function ArtistDetailClient({ artist, initialEvents }: Props) {
                           <span className="text-[9px] uppercase mt-0.5" style={{ color: 'var(--accent)', opacity: .7 }}>
                             {format(parseISO(ev.start_date), 'MMM', { locale: th })}
                           </span>
+                          {parseISO(ev.start_date).getFullYear() !== new Date().getFullYear() && (
+                            <span className="text-[9px] leading-none mt-0.5" style={{ color: 'var(--accent)', opacity: .7 }}>
+                              {parseISO(ev.start_date).getFullYear() + 543}
+                            </span>
+                          )}
                         </div>
                         <div className="flex-1 px-4 py-3 min-w-0">
                           <p className="text-[14px] font-medium text-primary mb-1 line-clamp-1">{ev.title}</p>
-                          <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                            {(() => {
+                              const b = dayBadge(ev.start_date, today)
+                              if (!b) return null
+                              return (
+                                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full"
+                                  style={b.level === 0
+                                    ? { background: 'var(--accent)', color: 'var(--surface-0)' }
+                                    : b.level === 1
+                                      ? { background: 'var(--accent-muted)', color: 'var(--accent)', border: '1px solid var(--accent)' }
+                                      : { background: 'var(--surface-2)', color: 'var(--accent)' }}>
+                                  {b.text}
+                                </span>
+                              )
+                            })()}
                             {ev.venue && (
                               <span className="flex items-center gap-1 text-[11px] text-muted">
                                 <MapPin size={10} />{ev.venue.name}
@@ -294,6 +322,9 @@ export default function ArtistDetailClient({ artist, initialEvents }: Props) {
                               </span>
                               <span className="text-[9px] uppercase mt-0.5 text-muted opacity-70">
                                 {format(parseISO(ev.start_date), 'MMM', { locale: th })}
+                              </span>
+                              <span className="text-[9px] leading-none mt-0.5 text-muted opacity-70">
+                                {parseISO(ev.start_date).getFullYear() + 543}
                               </span>
                             </div>
                             <div className="flex-1 px-4 py-3 min-w-0">
