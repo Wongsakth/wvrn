@@ -7,6 +7,9 @@ import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 import { cache } from 'react'
 
+// ดึงข้อมูลสดทุกครั้ง: เดิมผลจาก Supabase ถูกแคชค้างใน Next (Data Cache) ทำให้งานใหม่ไม่ขึ้นในหน้าศิลปิน
+export const dynamic = 'force-dynamic'
+
 interface Props { params: { slug: string } }
 
 const todayBkk = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
@@ -33,15 +36,23 @@ const getArtist = cache(async (slug: string) => {
 
 async function getArtistEvents(artistId: string) {
   const sb = getSupabase()
-  const { data } = await sb
+  const today = todayBkk()
+  const SEL = 'id,title,slug,start_date,start_time,is_free,ticket_price_min,ticket_price_max,ticket_url,poster_url,status,venue:venues(id,name,province),event_artists!inner(artist_id)'
+  const base = () => sb
     .from('events')
-    .select('id,title,slug,start_date,start_time,is_free,ticket_price_min,ticket_price_max,ticket_url,poster_url,status,venue:venues(id,name,province),event_artists!inner(artist_id)')
+    .select(SEL)
     .eq('event_artists.artist_id', artistId)
     .is('deleted_at', null)
     .neq('status', 'cancelled')
-    .order('start_date', { ascending: false })
-    .limit(200)
-  return (data || [])
+
+  // งานที่กำลังจะมา "ทั้งหมด" (ไม่ถูกตัดด้วยงานเก่า) + งานที่ผ่านมาล่าสุด 200 งาน
+  const [up, past] = await Promise.all([
+    base().gte('start_date', today).order('start_date', { ascending: true }).limit(100),
+    base().lt('start_date', today).order('start_date', { ascending: false }).limit(200),
+  ])
+  // คงลำดับ "ใหม่ → เก่า" เหมือนเดิม (JSON-LD กลับด้านเองให้ใกล้สุดก่อน)
+  const rows = [...(up.data || []).reverse(), ...(past.data || [])]
+  return rows
     .filter((ev: any) => !ev.deleted_at)
     .map((ev: any) => {
       const { event_artists, ...rest } = ev
