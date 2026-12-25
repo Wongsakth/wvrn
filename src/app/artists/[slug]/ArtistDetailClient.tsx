@@ -107,23 +107,27 @@ export default function ArtistDetailClient({ artist, initialEvents }: Props) {
             <div className="rounded-2xl overflow-hidden"
               style={{ background: 'var(--surface-1)', border: '1px solid var(--border)' }}>
 
-              {/* Cover / Avatar */}
-              <div className="h-24 flex items-end justify-center pb-0 relative"
-                style={{ background: 'linear-gradient(135deg, var(--accent-muted), var(--surface-2))' }}>
-                <div className="absolute bottom-0 translate-y-1/2 w-20 h-20 rounded-full overflow-hidden cursor-pointer"
-                  style={{ border: '3px solid var(--surface-1)', background: 'var(--surface-2)' }}
-                  onClick={() => artist.image_url && setLightbox(true)}>
-                  {artist.image_url ? (
-                    <img src={artist.image_url} alt={artist.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover" />
-                  ) : (
+              {/* รูปศิลปิน: ถ้ามีรูปแสดงเต็มความกว้างการ์ด (แนวตั้ง) ไม่เป็นวงกลม */}
+              {artist.image_url ? (
+                <div className="relative w-full cursor-pointer"
+                  style={{ aspectRatio: '4 / 5', background: 'var(--surface-2)' }}
+                  onClick={() => setLightbox(true)}>
+                  <img src={artist.image_url} alt={artist.name}
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-cover"
+                    style={{ objectPosition: 'center 20%' }} />
+                </div>
+              ) : (
+                <div className="h-24 flex items-end justify-center pb-0 relative"
+                  style={{ background: 'linear-gradient(135deg, var(--accent-muted), var(--surface-2))' }}>
+                  <div className="absolute bottom-0 translate-y-1/2 w-20 h-20 rounded-full overflow-hidden"
+                    style={{ border: '3px solid var(--surface-1)', background: 'var(--surface-2)' }}>
                     <div className="w-full h-full flex items-center justify-center">
                       <Music size={28} style={{ color: 'var(--accent)', opacity: 0.4 }} />
                     </div>
-                  )}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Lightbox */}
               {lightbox && (
@@ -143,7 +147,7 @@ export default function ArtistDetailClient({ artist, initialEvents }: Props) {
                 </div>
               )}
 
-              <div className="pt-12 pb-4 px-4 text-center">
+              <div className={cn('pb-4 px-4 text-center', artist.image_url ? 'pt-4' : 'pt-12')}>
                 <h1 className="text-[20px] font-medium text-primary mb-0.5">{artist.name}</h1>
                 {artist.name_en && (
                   <p className="text-[13px] text-muted mb-3">{artist.name_en}</p>
