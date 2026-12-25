@@ -109,13 +109,18 @@ export default function ArtistDetailClient({ artist, initialEvents }: Props) {
 
               {/* รูปศิลปิน: ถ้ามีรูปแสดงเต็มความกว้างการ์ด (แนวตั้ง) ไม่เป็นวงกลม */}
               {artist.image_url ? (
-                <div className="relative w-full cursor-pointer"
-                  style={{ aspectRatio: '4 / 5', background: 'var(--surface-2)' }}
-                  onClick={() => setLightbox(true)}>
-                  <img src={artist.image_url} alt={artist.name}
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover"
-                    style={{ objectPosition: 'center 20%' }} />
+                <div className="p-3 pb-0">
+                  <div className="relative w-full cursor-pointer rounded-xl overflow-hidden"
+                    style={{
+                      aspectRatio: '4 / 5', background: 'var(--surface-2)',
+                      border: '1px solid var(--border)', boxShadow: '0 4px 16px rgba(0,0,0,.10)',
+                    }}
+                    onClick={() => setLightbox(true)}>
+                    <img src={artist.image_url} alt={artist.name}
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-cover"
+                      style={{ objectPosition: 'center 20%' }} />
+                  </div>
                 </div>
               ) : (
                 <div className="h-24 flex items-end justify-center pb-0 relative"
