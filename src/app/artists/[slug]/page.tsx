@@ -67,7 +67,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const name = artist.name_en || artist.name
   const year = new Date().getFullYear() + 543
-  const title = `${name} คอนเสิร์ต ${year}` // root layout เติม " | WVRN" ให้เอง
+  // ใส่ทั้งชื่อไทยและอังกฤษ เพื่อให้ตรงกับคำค้นทั้งสองภาษา (ถ้ามีชื่อเดียวหรือสองชื่อเหมือนกันใช้ชื่อเดียว)
+  const both = artist.name && artist.name_en && artist.name.trim().toLowerCase() !== artist.name_en.trim().toLowerCase()
+  const titleName = both ? `${artist.name} (${artist.name_en})` : name
+  const title = `${titleName} คอนเสิร์ต ${year}` // root layout เติม " | WVRN" ให้เอง
   const rawDesc = artist.bio_final_th ?? artist.bio ?? ''
   const description = rawDesc
     ? clip(rawDesc)
