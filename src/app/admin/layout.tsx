@@ -9,7 +9,7 @@ import { createClient } from '@/lib/supabase'
 import {
   Shield, Music, MapPin, CalendarDays,
   ClipboardList, ChevronRight, Menu, X,
-  LayoutDashboard, Tag, FileUp, LayoutList, Building2, Users, Image as ImageIcon, Flag, BarChart2,
+  LayoutDashboard, Tag, FileUp, LayoutList, Building2, Users, Image as ImageIcon, Flag, BarChart2, FileText,
 } from 'lucide-react'
 
 const MENU = [
@@ -30,6 +30,7 @@ const MENU = [
       { href: '/admin/venues',     label: 'จัดการสถานที่',  icon: MapPin,        badge: null },
       { href: '/admin/categories', label: 'Category',       icon: LayoutList,    badge: null },
       { href: '/admin/genres',     label: 'แนวเพลง',        icon: Tag,           badge: null },
+      { href: '/admin/blog',       label: 'จัดการ Blog',    icon: FileText,      badge: null },
     ],
   },
   {
