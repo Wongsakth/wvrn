@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import Link from 'next/link'
 import { format, parseISO, differenceInDays } from 'date-fns'
 import { th } from 'date-fns/locale'
@@ -268,6 +268,65 @@ function EventMassTravelCard({ venue, eventId }: { venue: any; eventId: string }
       </span>
     </a>
   )
+}
+
+// ─── EventDescription: จัดรูปแบบรายละเอียดงานจากข้อความธรรมดา ───
+// รูปแบบที่รองรับ (ข้อความเก่าที่เป็นย่อหน้าเดียวก็ยังแสดงได้ตามปกติ):
+//   ข้อความทั่วไป        → ย่อหน้า
+//   📅 หัวข้อ: ค่า       → แถวข้อมูล (ไอคอน / หัวข้อ / ค่า)
+//   ✨ หัวข้อ            → หัวข้อย่อย
+//   - รายการ             → bullet
+//   #แฮชแท็ก             → บรรทัดแฮชแท็ก
+function EventDescription({ text }: { text: string }) {
+  const KV  = /^(\p{Extended_Pictographic}\uFE0F?)\s*([^:：]{1,40})[:：]\s*(.+)$/u
+  const HEAD = /^(\p{Extended_Pictographic}\uFE0F?)\s*(.{1,60})$/u
+  const lines = String(text).replace(/\r\n?/g, '\n').split('\n').map(l => l.trim())
+
+  const out: ReactNode[] = []
+  let bullets: string[] = []
+  const flush = (k: string) => {
+    if (!bullets.length) return
+    out.push(
+      <ul key={k} className="flex flex-col gap-1 pl-4 list-disc text-[14px] text-secondary leading-relaxed">
+        {bullets.map((b, i) => <li key={i}>{b}</li>)}
+      </ul>
+    )
+    bullets = []
+  }
+
+  lines.forEach((line, i) => {
+    if (!line) { flush('b' + i); return }
+    if (line.startsWith('- ')) { bullets.push(line.slice(2).trim()); return }
+    flush('b' + i)
+    const kv = line.match(KV)
+    if (kv) {
+      out.push(
+        <div key={i} className="flex gap-2 text-[14px] leading-relaxed">
+          <span className="shrink-0" aria-hidden>{kv[1]}</span>
+          <span className="shrink-0 font-medium text-primary">{kv[2].trim()}</span>
+          <span className="text-secondary min-w-0">{kv[3]}</span>
+        </div>
+      )
+      return
+    }
+    if (line.startsWith('#')) {
+      out.push(<p key={i} className="text-[12px] text-muted leading-relaxed break-words">{line}</p>)
+      return
+    }
+    const head = line.match(HEAD)
+    if (head) {
+      out.push(
+        <h3 key={i} className="text-[13px] font-medium text-primary mt-2 flex items-center gap-1.5">
+          <span aria-hidden>{head[1]}</span>{head[2].trim()}
+        </h3>
+      )
+      return
+    }
+    out.push(<p key={i} className="text-[14px] text-secondary leading-relaxed">{line}</p>)
+  })
+  flush('end')
+
+  return <div className="flex flex-col gap-2">{out}</div>
 }
 
 export default function EventDetailClient({ initialEvent, artistUpcoming }: { initialEvent: any; artistUpcoming?: any[] }) {
@@ -574,7 +633,7 @@ async function reportPhoto(photoId: string) {
               <div className="rounded-xl p-4"
                 style={{ background: 'var(--surface-1)', border: '1px solid var(--border)' }}>
                 <h2 className="text-[13px] font-medium text-muted uppercase tracking-wide mb-2">รายละเอียด</h2>
-                <p className="text-[14px] text-secondary leading-relaxed">{event.description}</p>
+                <EventDescription text={event.description} />
               </div>
             )}
 
