@@ -1,63 +1,53 @@
-import fs from 'fs'
-import path from 'path'
-import matter from 'gray-matter'
 import { MDXRemote } from 'next-mdx-remote/rsc'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronLeft } from 'lucide-react'
 import ShareButtons from '@/components/blog/ShareButtons'
+import { getPost, getFilePostSlugs } from '@/lib/posts'
+
+// บทความจากหน้า admin ใช้ ISR: slug ใหม่เรนเดอร์ตอนมีคนเปิดครั้งแรก แล้วรีเฟรชทุก 5 นาที
+export const revalidate = 300
+export const dynamicParams = true
 
 interface Props { params: { slug: string } }
 
-function getPost(slug: string) {
-  const filePath = path.join(process.cwd(), 'src/content/posts', `${slug}.mdx`)
-  if (!fs.existsSync(filePath)) return null
-  const raw = fs.readFileSync(filePath, 'utf-8')
-  const { data, content } = matter(raw)
-  return { data, content }
-}
-
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const post = getPost(params.slug)
+  const post = await getPost(params.slug)
   if (!post) return { title: 'ไม่พบบทความ', robots: { index: false } }
   const url = `https://www.wvrn.app/blog/${params.slug}`
   return {
-    title:       post.data.title, // layout หลักเติม " | WVRN" ให้เอง
-    description: post.data.description ?? '',
+    title:       post.title, // layout หลักเติม " | WVRN" ให้เอง
+    description: post.description ?? '',
     alternates: {
       canonical: url,
     },
     openGraph: {
-      title:       post.data.title,
-      description: post.data.description ?? '',
+      title:       post.title,
+      description: post.description ?? '',
       type:        'article',
       url,
-      publishedTime: post.data.date,
+      publishedTime: post.date,
       siteName: 'WVRN',
-      images: post.data.cover
-        ? [{ url: post.data.cover, width: 1200, height: 630 }]
+      images: post.cover
+        ? [{ url: post.cover, width: 1200, height: 630 }]
         : [{ url: 'https://www.wvrn.app/logo.png', width: 1200, height: 630 }],
     },
     twitter: {
       card: 'summary_large_image',
-      title: post.data.title,
-      description: post.data.description ?? '',
-      images: post.data.cover ? [post.data.cover] : ['https://www.wvrn.app/logo.png'],
+      title: post.title,
+      description: post.description ?? '',
+      images: post.cover ? [post.cover] : ['https://www.wvrn.app/logo.png'],
     },
   }
 }
 
 export async function generateStaticParams() {
-  const postsDir = path.join(process.cwd(), 'src/content/posts')
-  if (!fs.existsSync(postsDir)) return []
-  return fs.readdirSync(postsDir)
-    .filter(f => f.endsWith('.mdx'))
-    .map(f => ({ slug: f.replace('.mdx', '') }))
+  return getFilePostSlugs().map(slug => ({ slug }))
 }
 
-export default function BlogPost({ params }: Props) {
-  const post = getPost(params.slug)
+export default async function BlogPost({ params }: Props) {
+  const post = await getPost(params.slug)
 
   if (!post) notFound()
 
@@ -65,11 +55,11 @@ export default function BlogPost({ params }: Props) {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Article',
-    headline: post.data.title,
-    description: post.data.description ?? '',
+    headline: post.title,
+    description: post.description ?? '',
     inLanguage: 'th',
-    ...(post.data.date ? { datePublished: String(post.data.date), dateModified: String(post.data.date) } : {}),
-    image: post.data.cover || 'https://www.wvrn.app/logo.png',
+    ...(post.date ? { datePublished: String(post.date), dateModified: String(post.date) } : {}),
+    image: post.cover || 'https://www.wvrn.app/logo.png',
     mainEntityOfPage: url,
     author: { '@type': 'Organization', name: 'WVRN' },
     publisher: { '@type': 'Organization', name: 'WVRN', url: 'https://www.wvrn.app' },
@@ -86,13 +76,13 @@ export default function BlogPost({ params }: Props) {
           <ChevronLeft size={14} /> กลับไปบทความ
         </Link>
 
-        {post.data.cover && (
-          <img src={post.data.cover} alt={post.data.title}
+        {post.cover && (
+          <img src={post.cover} alt={post.title}
             className="w-full h-64 object-cover rounded-2xl mb-6" />
         )}
 
         <div className="flex gap-2 flex-wrap mb-3">
-          {(post.data.tags ?? []).map((tag: string) => (
+          {(post.tags ?? []).map((tag: string) => (
             <span key={tag} className="text-[10px] px-2 py-0.5 rounded-full font-medium"
               style={{ background: 'var(--accent-muted)', color: 'var(--accent)' }}>
               {tag}
@@ -100,16 +90,16 @@ export default function BlogPost({ params }: Props) {
           ))}
         </div>
 
-        <h1 className="text-[26px] font-medium text-primary mb-2 leading-tight">{post.data.title}</h1>
+        <h1 className="text-[26px] font-medium text-primary mb-2 leading-tight">{post.title}</h1>
 
-        {post.data.date && (
+        {post.date && (
           <p className="text-[12px] text-muted mb-4">
-            {new Date(post.data.date).toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })}
+            {new Date(post.date).toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })}
           </p>
         )}
 
         <div className="mb-8">
-          <ShareButtons title={post.data.title} slug={params.slug} />
+          <ShareButtons title={post.title} slug={params.slug} />
         </div>
 
         {/* MDX Content */}
@@ -124,7 +114,7 @@ export default function BlogPost({ params }: Props) {
         {/* Footer */}
         <div className="mt-12 pt-6" style={{ borderTop: '1px solid var(--border)' }}>
           <div className="mb-5">
-            <ShareButtons title={post.data.title} slug={params.slug} />
+            <ShareButtons title={post.title} slug={params.slug} />
           </div>
           <p className="text-[13px] text-muted mb-3">อ่านบทความเพิ่มเติม</p>
           <Link href="/blog" className="btn-accent text-[13px] py-2 px-5">ดูบทความทั้งหมด</Link>

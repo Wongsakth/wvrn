@@ -1,9 +1,10 @@
-import fs from 'fs'
-import path from 'path'
-import matter from 'gray-matter'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import Navbar from '@/components/layout/Navbar'
+import { getAllPosts } from '@/lib/posts'
+
+// บทความที่เขียนผ่านหน้า admin จะขึ้นภายใน 5 นาที
+export const revalidate = 300
 
 export const metadata: Metadata = {
   title: 'บทความคอนเสิร์ต',
@@ -11,28 +12,8 @@ export const metadata: Metadata = {
   description: 'รวมบทความ ข่าวสาร และคู่มือคอนเสิร์ตและงานดนตรีในไทย',
 }
 
-function getPosts() {
-  const postsDir = path.join(process.cwd(), 'src/content/posts')
-  if (!fs.existsSync(postsDir)) return []
-  const files = fs.readdirSync(postsDir).filter(f => f.endsWith('.mdx'))
-  return files
-    .map(filename => {
-      const raw = fs.readFileSync(path.join(postsDir, filename), 'utf-8')
-      const { data } = matter(raw)
-      return {
-        slug:        filename.replace('.mdx', ''),
-        title:       data.title ?? 'ไม่มีชื่อ',
-        description: data.description ?? '',
-        date:        data.date ?? '',
-        tags:        data.tags ?? [],
-        cover:       data.cover ?? '',
-      }
-    })
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-}
-
-export default function BlogPage() {
-  const posts = getPosts()
+export default async function BlogPage() {
+  const posts = await getAllPosts()
 
   return (
     <div className="min-h-screen pb-24 md:pb-8" style={{ background: 'var(--surface-0)' }}>

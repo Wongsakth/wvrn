@@ -1,7 +1,5 @@
 import { ImageResponse } from 'next/og'
-import fs from 'fs'
-import path from 'path'
-import matter from 'gray-matter'
+import { getPost } from '@/lib/posts'
 
 export const runtime = 'nodejs'
 export const alt     = 'WVRN Blog'
@@ -9,20 +7,17 @@ export const size    = { width: 1200, height: 630 }
 
 export default async function OGImage({ params }: { params: { slug: string } }) {
   const slug     = decodeURIComponent(params.slug)
-  const filePath = path.join(process.cwd(), 'src/content/posts', `${slug}.mdx`)
-
   let title       = 'WVRN Blog'
   let description = 'ข่าวสาร คู่มือ และบทความคอนเสิร์ตในไทย'
   let tags: string[] = []
   let cover       = ''
 
-  if (fs.existsSync(filePath)) {
-    const raw    = fs.readFileSync(filePath, 'utf-8')
-    const { data } = matter(raw)
-    title       = data.title       ?? title
-    description = data.description ?? description
-    tags        = data.tags        ?? []
-    cover       = data.cover       ?? ''
+  const post = await getPost(slug)
+  if (post) {
+    title       = post.title       || title
+    description = post.description || description
+    tags        = post.tags        ?? []
+    cover       = post.cover       ?? ''
   }
 
   return new ImageResponse(
