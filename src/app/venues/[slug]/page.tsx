@@ -7,6 +7,9 @@ import { cache } from 'react'
 import { createClient } from '@supabase/supabase-js'
 import VenueDetailClient from './VenueDetailClient'
 
+// ดึงข้อมูลสดทุกครั้ง: ผล fetch ของ Supabase เคยถูกแคชค้างใน Next (Data Cache) ทำให้งานใหม่ไม่ขึ้นในหน้าสนาม
+export const dynamic = 'force-dynamic'
+
 function getSupabase() {
   return createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
