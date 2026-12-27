@@ -2,6 +2,7 @@
 import { getAllPosts } from '@/lib/posts'
 import BlogFeed from './BlogFeed'
 
-export default function BlogFeedSection() {
-  return <BlogFeed posts={getAllPosts()} />
+export default async function BlogFeedSection() {
+  const posts = await getAllPosts()
+  return <BlogFeed posts={posts} />
 }
