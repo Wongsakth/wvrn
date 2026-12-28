@@ -31,7 +31,7 @@ export default function FollowingPage() {
       const todayD = new Date(); todayD.setHours(0,0,0,0)
       const today = format(todayD, 'yyyy-MM-dd')
       const [arRes, vRes, goRes, intRes] = await Promise.all([
-        sb.from('follows').select('artist:artists(id,name,name_en,image_url,genres)').eq('user_id', user!.id),
+        sb.from('follows').select('artist:artists(id,slug,name,name_en,image_url,genres)').eq('user_id', user!.id),
         sb.from('venue_follows').select('venue:venues(id,name,province)').eq('user_id', user!.id),
         sb.from('event_attendance')
           .select('status, event:events(id,title,slug,start_date,start_time,end_date,venue:venues(name))')
@@ -137,7 +137,7 @@ export default function FollowingPage() {
                         : <div className="w-11 h-11 rounded-full shrink-0 flex items-center justify-center text-[12px] font-medium"
                             style={{ background: 'var(--accent-muted)', color: 'var(--accent)' }}>{artist.name.slice(0,2)}</div>
                       }
-                      <div className="flex-1 min-w-0 cursor-pointer" onClick={() => window.location.href = `/artists/${artist.id}`}>
+                      <div className="flex-1 min-w-0 cursor-pointer" onClick={() => window.location.href = `/artists/${encodeURIComponent(artist.slug || artist.id)}`}>
                         <p className="text-[14px] font-medium text-primary truncate">{artist.name}</p>
                         <div className="flex gap-1 mt-1 flex-wrap">
                           {(artist.genres ?? []).slice(0,3).map((g: string) => (
@@ -150,7 +150,7 @@ export default function FollowingPage() {
                         style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
                         <X size={14} />
                       </button>
-                      <button onClick={() => window.location.href = `/artists/${artist.id}`}
+                      <button onClick={() => window.location.href = `/artists/${encodeURIComponent(artist.slug || artist.id)}`}
                         className="w-8 h-8 rounded-lg flex items-center justify-center text-muted"
                         style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
                         <ChevronRight size={14} />

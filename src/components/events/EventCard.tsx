@@ -50,7 +50,7 @@ export default function EventCard({
 
   function handleShare(e: React.MouseEvent) {
     e.stopPropagation()
-    const url = `${window.location.origin}/events/${event.id}`
+    const url = `${window.location.origin}/events/${encodeURIComponent(event.slug || event.id)}`
     if (navigator.share) navigator.share({ title: event.title, url })
     else { navigator.clipboard.writeText(url); toast.success('คัดลอก link แล้ว') }
   }
