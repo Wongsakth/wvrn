@@ -1,6 +1,7 @@
 // server component: ดึงงาน + ตัวเลข + บทความฝั่ง server แล้วส่งเข้า HomeClient
 // → HTML แรกมีการ์ดงานจริงพร้อมลิงก์ ไม่ใช่แค่ skeleton
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import HomeClient from './HomeClient'
 import BlogFeedSection from '@/components/blog/BlogFeedSection'
 import { createServerClient } from '@/lib/supabase-server'
@@ -8,7 +9,71 @@ import { createServerClient } from '@/lib/supabase-server'
 export const revalidate = 300 // สร้างหน้าใหม่ทุก 5 นาที
 
 export const metadata: Metadata = {
+  title: { absolute: 'WVRN — คอนเสิร์ตวันนี้ คอนเสิร์ตใกล้ฉัน Never Miss a Show' },
+  description: 'ดูคอนเสิร์ตวันนี้และคอนเสิร์ตใกล้ฉันทั่วไทย รวมตารางคอนเสิร์ต ราคาบัตร วันเปิดขาย ศิลปิน และสถานที่ อัปเดตทุกวัน พร้อมแจ้งเตือนผ่าน LINE',
   alternates: { canonical: '/' },
+}
+
+const FAQ = [
+  { q: 'วันนี้มีคอนเสิร์ตอะไรบ้าง', a: 'WVRN รวมงานดนตรีที่จัดวันนี้ไว้ในหน้าแรก ดูรายการงานที่เริ่มวันนี้ได้ที่หัวข้อ คอนเสิร์ตวันนี้ และกดเข้าไปดูเวลา สถานที่ และราคาบัตรของแต่ละงาน' },
+  { q: 'หาคอนเสิร์ตใกล้ฉันได้อย่างไร', a: 'ใช้ตัวกรองจังหวัดบนหน้าแรกเพื่อดูคอนเสิร์ตใกล้ฉัน หรือเปิดแผนที่คอนเสิร์ตเพื่อดูงานรอบตัว ถ้าล็อกอินและตั้งจังหวัดไว้ในโปรไฟล์ ระบบจะแจ้งงานในจังหวัดของคุณ' },
+  { q: 'จะรู้ได้อย่างไรว่าศิลปินที่ชอบมีคอนเสิร์ตใหม่', a: 'กดติดตามศิลปินที่ชอบใน WVRN แล้วรับแจ้งเตือนผ่าน LINE เมื่อมีงานใหม่หรือก่อนบัตรเปิดขาย' },
+  { q: 'WVRN มีคอนเสิร์ตฟรีไหม', a: 'มี เลือกตัวกรอง ฟรี บนหน้าแรกเพื่อดูคอนเสิร์ตและงานดนตรีที่เข้าชมฟรีทั่วไทย' },
+]
+
+function thDate(d: string, opts: Intl.DateTimeFormatOptions) {
+  return new Date(`${d}T00:00:00+07:00`).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', ...opts })
+}
+
+function HomeSeo({ todayStr, events, total }: { todayStr: string; events: any[]; total: number }) {
+  const todayEvents = events.filter(e => e.start_date === todayStr).slice(0, 12)
+  const list = todayEvents.length > 0 ? todayEvents : events.slice(0, 6)
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: FAQ.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  }
+  return (
+    <section className="mt-8 mb-4 text-[13px]" style={{ color: 'var(--text-secondary)' }}>
+      <h2 className="text-[15px] font-medium mb-2 text-primary">
+        {todayEvents.length > 0
+          ? `คอนเสิร์ตวันนี้ (${thDate(todayStr, { day: 'numeric', month: 'long', year: 'numeric' })})`
+          : 'คอนเสิร์ตที่กำลังจะมาถึง'}
+      </h2>
+      {todayEvents.length === 0 && (
+        <p className="mb-2">วันนี้ยังไม่มีงานที่เริ่มจัดวันนี้ในระบบ นี่คืองานที่ใกล้ถึงที่สุด</p>
+      )}
+      <ul className="mb-5 flex flex-col gap-1">
+        {list.map(e => (
+          <li key={e.id}>
+            <Link href={`/events/${e.slug || e.id}`} className="hover:underline">
+              {thDate(e.start_date, { day: 'numeric', month: 'short' })} · {e.title}
+              {e.venue?.name ? ` · ${e.venue.name}` : ''}
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <h2 className="text-[15px] font-medium mb-2 text-primary">คอนเสิร์ตใกล้ฉัน</h2>
+      <p className="mb-5">
+        WVRN รวมคอนเสิร์ตและงานดนตรีสดกว่า {total.toLocaleString('en-US')} งานทั่วประเทศ เลือกจังหวัดจากตัวกรองด้านบนเพื่อดูคอนเสิร์ตใกล้ฉัน หรือเปิดแผนที่เพื่อดูงานรอบตัว
+        ดูรายการทั้งหมดได้ที่ <Link href="/events" className="underline">หน้างานทั้งหมด</Link>
+      </p>
+
+      <h2 className="text-[15px] font-medium mb-2 text-primary">คำถามที่พบบ่อย</h2>
+      <dl className="flex flex-col gap-3">
+        {FAQ.map(f => (
+          <div key={f.q}>
+            <dt className="font-medium text-primary">{f.q}</dt>
+            <dd>{f.a}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <script type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+    </section>
+  )
 }
 
 const INITIAL_LIMIT = 40 // งานแรกที่ใส่ใน HTML (ที่เหลือ client โหลดตามหลัง) ลดขนาดหน้า
@@ -65,6 +130,7 @@ async function getHomeData() {
     return {
       events,
       total,
+      todayStr,
       stats: { events: total, artists: artistIds.size, venues: venues.count ?? 0 },
     }
   } catch (err) {
@@ -78,6 +144,7 @@ export default async function Page() {
   return (
     <HomeClient
       blogFeed={<BlogFeedSection />}
+      seo={data ? <HomeSeo todayStr={data.todayStr} events={data.events} total={data.total} /> : undefined}
       initialEvents={data?.events}
       initialTotal={data?.total}
       stats={data?.stats}

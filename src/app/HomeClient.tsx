@@ -136,8 +136,8 @@ function untilLabel(ev: any): string | null {
   return sameMonth ? `ถึง ${format(e, 'd')}` : `ถึง ${format(e, 'd MMM', { locale: th })}`
 }
 
-function FeaturedCard({ ev, accentColor, aspectRatio, fontSize }: {
-  ev: any; accentColor: string; aspectRatio: string
+function FeaturedCard({ ev, accentColor, aspectRatio, fontSize, objectPosition = 'center' }: {
+  ev: any; accentColor: string; aspectRatio: string; objectPosition?: string
   fontSize: { title: number; venue: number; price: number; day: number; mon: number; pad: string }
 }) {
   const start = parseISO(ev.start_date)
@@ -147,7 +147,7 @@ function FeaturedCard({ ev, accentColor, aspectRatio, fontSize }: {
       style={{ border: `0.5px solid ${accentColor}80` }}>
       <div style={{ position: 'relative', aspectRatio, background: 'var(--surface-2)', overflow: 'hidden' }}>
         {ev.poster_url
-          ? <img src={ev.poster_url} alt={ev.title} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          ? <img src={ev.poster_url} alt={ev.title} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition, display: 'block' }} />
           : <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg,#1a0a2e,#3d1a5e)' }} />
         }
         <div style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,.65)', borderRadius: 7, padding: '4px 7px', textAlign: 'center' }}>
@@ -174,8 +174,8 @@ function FeaturedCard({ ev, accentColor, aspectRatio, fontSize }: {
   )
 }
 
-function FeaturedRow({ label, color, events, cols, aspectRatio, fontSize }: {
-  label: string; color: string; events: any[]; cols: number; aspectRatio: string
+function FeaturedRow({ label, color, events, cols, aspectRatio, fontSize, objectPosition }: {
+  label: string; color: string; events: any[]; cols: number; aspectRatio: string; objectPosition?: string
   fontSize: { title: number; venue: number; price: number; day: number; mon: number; pad: string }
 }) {
   const [cur, setCur]         = useState(0)
@@ -232,7 +232,7 @@ function FeaturedRow({ label, color, events, cols, aspectRatio, fontSize }: {
             : 'opacity 0.3s ease, transform 0.3s ease',
         }}>
         {visible.map((ev, i) => (
-          <FeaturedCard key={ev.id + i} ev={ev} accentColor={color} aspectRatio={aspectRatio} fontSize={fontSize} />
+          <FeaturedCard key={ev.id + i} ev={ev} accentColor={color} aspectRatio={aspectRatio} fontSize={fontSize} objectPosition={objectPosition} />
         ))}
       </div>
     </div>
@@ -251,13 +251,14 @@ function FeaturedSlider({ events }: { events: any[] }) {
   return (
     <div className="mb-2">
       <FeaturedRow label="⭐ Event Partner" color="#EF9F27" events={partners} cols={2} aspectRatio="16/9" fontSize={partnerFont} />
-      <FeaturedRow label="⚡ WVRN Picks"   color="#7C3AED" events={picks}    cols={3} aspectRatio="1/1" fontSize={picksFont} />
+      <FeaturedRow label="⚡ WVRN Picks"   color="#7C3AED" events={picks}    cols={3} aspectRatio="4/5" objectPosition="top" fontSize={picksFont} />
     </div>
   )
 }
 
-export default function HomePage({ blogFeed, initialEvents, initialTotal, stats }: {
+export default function HomePage({ blogFeed, seo, initialEvents, initialTotal, stats }: {
   blogFeed?: ReactNode
+  seo?: ReactNode
   initialEvents?: any[]
   initialTotal?: number
   stats?: HomeStats
@@ -737,6 +738,9 @@ const [showMap, setShowMap] = useState(false)
 
       <main className="max-w-screen-xl mx-auto px-4 py-4">
 
+        {/* ── บทความ (server component ส่งมาจาก page.tsx) อยู่เหนือ Picks ── */}
+        {tab === 'all' && blogFeed && <div className="mb-5">{blogFeed}</div>}
+
         {/* ── Featured Slider (Partner + Picks) ── */}
         {tab === 'all' && !loading && (
           <FeaturedSlider events={upcomingEvents} />
@@ -925,7 +929,7 @@ const [showMap, setShowMap] = useState(false)
             />
             {/* SEO tagline */}
             <h1 className="text-[11px] font-normal text-muted mb-2 px-0.5">
-              🎵 <span className="font-medium" style={{ color: 'var(--text-secondary)' }}>คอนเสิร์ตใกล้ฉัน</span>
+              🎵 <span className="font-medium" style={{ color: 'var(--text-secondary)' }}>คอนเสิร์ตวันนี้ คอนเสิร์ตใกล้ฉัน</span>
               {' '}— {totalCount.toLocaleString('en-US')} งานทั่วไทย อัปเดตทุกวัน
             </h1>
 
@@ -1406,8 +1410,8 @@ onChange={(f) => { setFilters(f); setDisplayCount(PAGE_SIZE); if (Object.keys(f)
         </div>
         </div>
 
-        {/* ── บทความ (server component ส่งมาจาก page.tsx) ── */}
-        {tab === 'all' && blogFeed}
+        {/* ── ข้อความ SEO + งานวันนี้ (server component ส่งมาจาก page.tsx) ── */}
+        {tab === 'all' && seo}
 
       </main>
     </div>
