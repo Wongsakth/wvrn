@@ -49,10 +49,31 @@ function getPosts() {
   }
 }
 
+// บทความที่เขียนผ่าน /admin/blog (ตาราง posts เฉพาะที่ published) — ถ้าพังให้ใช้ไฟล์ .mdx ต่อ
+async function getDbPosts(sb) {
+  try {
+    const { data, error } = await sb.from('posts').select('slug, date, updated_at').eq('published', true)
+    if (error) throw error
+    return (data ?? []).map(r => {
+      const d = new Date(r.updated_at || r.date)
+      return { slug: r.slug, date: !isNaN(d.getTime()) ? d : undefined }
+    })
+  } catch (e) {
+    console.error('[sitemap] db posts failed:', e?.message ?? e)
+    return []
+  }
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const sb = createServerClient()
-  const posts = getPosts()
-  console.log(`[sitemap] posts: ${posts.length} files`)
+  const filePosts = getPosts()
+  const dbPosts = await getDbPosts(sb)
+  // slug ซ้ำกัน ให้ DB ชนะ (ตรงกับ lib/posts.ts)
+  const postMap = new Map()
+  for (const p of filePosts) postMap.set(p.slug, p)
+  for (const p of dbPosts) postMap.set(p.slug, p)
+  const posts = [...postMap.values()]
+  console.log(`[sitemap] posts: ${filePosts.length} files + ${dbPosts.length} db = ${posts.length} unique`)
 
   const [events, artists, venues] = await Promise.all([
     fetchAll(sb, 'events', 'slug, updated_at', { indexableOnly: true }),
@@ -63,6 +84,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const staticPages: MetadataRoute.Sitemap = [
     { url: BASE, lastModified: new Date(), changeFrequency: 'daily', priority: 1 },
+    { url: `${BASE}/events`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
     { url: `${BASE}/artists`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
     { url: `${BASE}/venues`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.8 },
     { url: `${BASE}/schedule/big-mountain-2026`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.8 },
