@@ -285,11 +285,14 @@ export default function EventsAdminPage() {
   useEffect(() => { load(); loadDeleted() }, [])
 
   // ─── Dashboard stats ──────────────────────────────────────
-  const today = new Date().toISOString().slice(0, 10)
-  const thisMonth = new Date().toISOString().slice(0, 7)
+  // วันนี้ตามเวลาไทย (เดิมใช้ UTC ทำให้วันเพี้ยนช่วงเที่ยงคืน)
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
+  const thisMonth = today.slice(0, 7)
+  // งานหลายวันถือว่า "ยังไม่จบ" จนกว่าจะพ้นวันสุดท้าย (end_date) ไม่ใช่วันเริ่ม
+  const lastDay = (e: any) => e.end_date || e.start_date
 
   const stats = useMemo(() => {
-    const upcoming  = events.filter(e => e.start_date >= today)
+    const upcoming  = events.filter(e => lastDay(e) >= today)
     const thisMonthEvs = events.filter(e => e.start_date?.startsWith(thisMonth))
     const tba       = events.filter(e => e.status === 'tba')
     const featured  = events.filter(e => e.featured_type)
@@ -322,8 +325,8 @@ export default function EventsAdminPage() {
     let list = [...events]
 
     // tab filter
-    if (activeTab === 'upcoming') list = list.filter(e => e.start_date >= today)
-    else if (activeTab === 'past') list = list.filter(e => e.start_date < today)
+    if (activeTab === 'upcoming') list = list.filter(e => lastDay(e) >= today)
+    else if (activeTab === 'past') list = list.filter(e => lastDay(e) < today)
 
     // search
     if (search) {
@@ -637,9 +640,9 @@ export default function EventsAdminPage() {
       {/* ── Tabs ── */}
       <div className="flex gap-1.5 mb-4 flex-wrap">
         {[
-          { id: 'upcoming', label: `กำลังจะมา (${events.filter(e => e.start_date >= today).length})` },
+          { id: 'upcoming', label: `กำลังจะมา (${events.filter(e => lastDay(e) >= today).length})` },
           { id: 'all',      label: `ทั้งหมด (${events.length})` },
-          { id: 'past',     label: `ผ่านมาแล้ว (${events.filter(e => e.start_date < today).length})` },
+          { id: 'past',     label: `ผ่านมาแล้ว (${events.filter(e => lastDay(e) < today).length})` },
           { id: 'trash',    label: `🗑️ ถังขยะ (${deletedEvents.length})` },
         ].map(t => (
           <button key={t.id} onClick={() => setActiveTab(t.id as any)}
@@ -773,7 +776,7 @@ export default function EventsAdminPage() {
           ) : (
             <div className="flex flex-col gap-2">
               {filtered.map(ev => {
-                const isPast = ev.start_date < today
+                const isPast = lastDay(ev) < today
                 const statusColor = STATUS_COLOR[ev.status] || 'var(--text-muted)'
                 return (
                   <div key={ev.id}

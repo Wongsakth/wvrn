@@ -29,6 +29,7 @@ function todayBkk() {
 
 export default async function EventsPage() {
   const sb = createServerClient()
+  const today = todayBkk()
   const { data } = await sb
     .from('events')
     .select(`
@@ -39,7 +40,8 @@ export default async function EventsPage() {
       event_artists(artist:artists(id, name, name_en, image_url))
     `)
     .is('deleted_at', null)
-    .gte('start_date', todayBkk())
+    // งานหลายวันที่ยังจัดอยู่ (เริ่มไปแล้วแต่ end_date ยังไม่ถึง) ต้องอยู่ในรายการด้วย
+    .or(`start_date.gte.${today},end_date.gte.${today}`)
     .order('start_date', { ascending: true })
     .limit(SERVER_LIMIT)
 
