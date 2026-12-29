@@ -66,6 +66,7 @@ export default function EventsClient({ initialEvents = [] }: { initialEvents?: a
   useEffect(() => {
     async function load() {
       try {
+        const todayStr = format(new Date(), 'yyyy-MM-dd')
         const { data } = await sb
           .from('events')
           .select(`
@@ -76,7 +77,8 @@ export default function EventsClient({ initialEvents = [] }: { initialEvents?: a
             event_artists(artist:artists(id, name, name_en, image_url))
           `)
           .is('deleted_at', null)
-          .gte('start_date', format(new Date(), 'yyyy-MM-dd'))
+          // รวมงานหลายวันที่กำลังจัดอยู่ (start_date ผ่านแล้วแต่ end_date ยังไม่ถึง)
+          .or(`start_date.gte.${todayStr},end_date.gte.${todayStr}`)
           .order('start_date', { ascending: true })
 
         setEvents((data || []).map((ev: any) => ({
@@ -115,7 +117,7 @@ export default function EventsClient({ initialEvents = [] }: { initialEvents?: a
     if (ev.artists?.some((a: any) => followedIds.has(a.id))) s += 200
     if (ev.venue?.id && followedVenues.has(ev.venue.id)) s += 150
     const days = differenceInDays(parseISO(ev.start_date), new Date())
-    if (days === 0) s += 100
+    if (days <= 0) s += 100 // วันนี้ หรืองานหลายวันที่กำลังจัดอยู่
     else if (days <= 7) s += 50
     else if (days <= 30) s += 20
     return s
@@ -140,10 +142,12 @@ export default function EventsClient({ initialEvents = [] }: { initialEvents?: a
         if (!inTitle && !inArtist && !inVenue && !inProvince) return false
       }
       if (datePreset) {
+        // งานหลายวัน: นับว่าตรงช่วงเวลาถ้าช่วง start–end ทับกับช่วงที่เลือก
         const d = parseISO(ev.start_date)
-        if (datePreset === 'today' && d.toDateString() !== today.toDateString()) return false
-        if (datePreset === 'week' && (d < today || d > weekEnd)) return false
-        if (datePreset === 'month' && (d < today || d > monthEnd)) return false
+        const e = parseISO(ev.end_date || ev.start_date)
+        if (datePreset === 'today' && !(d <= today && e >= today)) return false
+        if (datePreset === 'week' && (e < today || d > weekEnd)) return false
+        if (datePreset === 'month' && (e < today || d > monthEnd)) return false
       }
       return true
     })
@@ -440,10 +444,10 @@ function EventRow({ ev, myType, isFollowed, featured }: {
         ) : (
           <div className="shrink-0 flex flex-col items-center justify-center border-r border-[var(--border)]"
             style={{ width: 64, background: 'var(--surface-1)' }}>
-            <div style={{ fontSize: 22, fontWeight: 700, color: days === 0 ? '#E8003A' : 'var(--accent)', lineHeight: 1 }}>{format(start, 'd')}</div>
-            <div style={{ fontSize: 9, color: days === 0 ? '#E8003A' : 'var(--accent)', textTransform: 'uppercase', opacity: .7 }}>{format(start, 'MMM', { locale: th })}</div>
+            <div style={{ fontSize: 22, fontWeight: 700, color: days <= 0 ? '#E8003A' : 'var(--accent)', lineHeight: 1 }}>{format(start, 'd')}</div>
+            <div style={{ fontSize: 9, color: days <= 0 ? '#E8003A' : 'var(--accent)', textTransform: 'uppercase', opacity: .7 }}>{format(start, 'MMM', { locale: th })}</div>
             {untilLabel(ev) && <div style={{ fontSize: 9, color: 'var(--accent)', marginTop: 2, whiteSpace: 'nowrap' }}>{untilLabel(ev)}</div>}
-            {days === 0 && <span style={{ fontSize: 8, background: '#E8003A', color: 'white', borderRadius: 20, padding: '2px 5px', marginTop: 3, fontWeight: 600 }}>TODAY</span>}
+            {days <= 0 && <span style={{ fontSize: 8, background: '#E8003A', color: 'white', borderRadius: 20, padding: '2px 5px', marginTop: 3, fontWeight: 600 }}>TODAY</span>}
           </div>
         )}
 

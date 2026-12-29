@@ -26,7 +26,8 @@ function thDate(d: string, opts: Intl.DateTimeFormatOptions) {
 }
 
 function HomeSeo({ todayStr, events, total }: { todayStr: string; events: any[]; total: number }) {
-  const todayEvents = events.filter(e => e.start_date === todayStr).slice(0, 12)
+  // งานที่จัดวันนี้ = เริ่มวันนี้ หรือเป็นงานหลายวันที่กำลังจัดอยู่ (start <= วันนี้ <= end)
+  const todayEvents = events.filter(e => e.start_date <= todayStr && (e.end_date || e.start_date) >= todayStr).slice(0, 12)
   const list = todayEvents.length > 0 ? todayEvents : events.slice(0, 6)
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -41,7 +42,7 @@ function HomeSeo({ todayStr, events, total }: { todayStr: string; events: any[];
           : 'คอนเสิร์ตที่กำลังจะมาถึง'}
       </h2>
       {todayEvents.length === 0 && (
-        <p className="mb-2">วันนี้ยังไม่มีงานที่เริ่มจัดวันนี้ในระบบ นี่คืองานที่ใกล้ถึงที่สุด</p>
+        <p className="mb-2">วันนี้ยังไม่มีงานที่จัดในระบบ นี่คืองานที่ใกล้ถึงที่สุด</p>
       )}
       <ul className="mb-5 flex flex-col gap-1">
         {list.map(e => (
@@ -97,7 +98,8 @@ async function getHomeData() {
         .select(SELECT, { count: 'exact' })
         .is('deleted_at', null)
         .eq('status', 'confirmed')
-        .gte('start_date', todayStr)
+        // รวมงานหลายวันที่กำลังจัดอยู่ (เริ่มไปแล้วแต่ end_date ยังไม่ถึง)
+        .or(`start_date.gte.${todayStr},end_date.gte.${todayStr}`)
         .order('start_date', { ascending: true })
 
     const [upcoming, featured, artistRows, venues] = await Promise.all([
@@ -106,7 +108,8 @@ async function getHomeData() {
       // ศิลปินที่มีงานกำลังจะมา (นับ distinct ใน JS)
       sb.from('events')
         .select('event_artists(artist_id)')
-        .is('deleted_at', null).eq('status', 'confirmed').gte('start_date', todayStr)
+        .is('deleted_at', null).eq('status', 'confirmed')
+        .or(`start_date.gte.${todayStr},end_date.gte.${todayStr}`)
         .limit(1000),
       // สถานที่ที่มีงาน
       sb.from('venues').select('id', { count: 'exact', head: true }).is('deleted_at', null).gt('event_count', 0),
