@@ -43,8 +43,10 @@ export default function ArtistDetailClient({ artist, initialEvents }: Props) {
   const sb = createClient()
 
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' }) // YYYY-MM-DD เวลาไทย
-  const upcoming = initialEvents.filter(ev => ev.start_date >= today).sort((a, b) => a.start_date.localeCompare(b.start_date))
-  const past     = initialEvents.filter(ev => ev.start_date <  today).sort((a, b) => b.start_date.localeCompare(a.start_date))
+  // งานหลายวันที่กำลังจัดอยู่ (start < วันนี้ <= end) ถือเป็นงานที่กำลังจะมา/กำลังจัด ไม่ใช่งานที่ผ่านมา
+  const lastDay  = (ev: any) => ev.end_date || ev.start_date
+  const upcoming = initialEvents.filter(ev => lastDay(ev) >= today).sort((a, b) => a.start_date.localeCompare(b.start_date))
+  const past     = initialEvents.filter(ev => lastDay(ev) <  today).sort((a, b) => b.start_date.localeCompare(a.start_date))
   const [showPast, setShowPast] = useState(false)
   const [followed, setFollowed] = useState(false)
   const [news,     setNews]     = useState<any[]>([])
@@ -258,7 +260,7 @@ export default function ArtistDetailClient({ artist, initialEvents }: Props) {
                           <p className="text-[14px] font-medium text-primary mb-1 line-clamp-1">{ev.title}</p>
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
                             {(() => {
-                              const b = dayBadge(ev.start_date, today)
+                              const b = ev.start_date < today ? { text: 'กำลังจัดอยู่', level: 0 as const } : dayBadge(ev.start_date, today)
                               if (!b) return null
                               return (
                                 <span className="text-[10px] font-medium px-2 py-0.5 rounded-full"

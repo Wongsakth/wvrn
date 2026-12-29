@@ -28,12 +28,13 @@ function RelatedEventsBanner({ event }: { event: any }) {
 
   useEffect(() => {
     async function load() {
-      const today = new Date().toISOString().slice(0, 10)
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
       const { data } = await sb
         .from('events')
         .select('id,title,slug,start_date,poster_url,province,category_id,venue_id,is_free,ticket_price_min,venue:venues(name),event_artists(artist:artists(id,name))')
         .neq('id', event.id)
-        .gte('start_date', today)
+        // รวมงานหลายวันที่กำลังจัดอยู่ (เริ่มไปแล้วแต่ end_date ยังไม่ถึง)
+        .or(`start_date.gte.${today},end_date.gte.${today}`)
         .is('deleted_at', null)
         .limit(100)
 

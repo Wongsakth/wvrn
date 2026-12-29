@@ -334,7 +334,7 @@ const [showMap, setShowMap] = useState(false)
     async function loadEvents() {
       if (!initialEvents?.length) setLoading(true)
       try {
-        const todayStr = new Date().toISOString().split('T')[0]
+        const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
         const { data, error, count } = await sb
           .from('events')
           .select(`
@@ -344,7 +344,8 @@ const [showMap, setShowMap] = useState(false)
           `, { count: 'exact' })
           .is('deleted_at', null)
           .eq('status', 'confirmed')
-          .gte('start_date', todayStr)
+          // รวมงานหลายวันที่กำลังจัดอยู่ (เริ่มไปแล้วแต่ end_date ยังไม่ถึง)
+          .or(`start_date.gte.${todayStr},end_date.gte.${todayStr}`)
           .order('start_date', { ascending: true })
           .limit(3000)
 
@@ -652,7 +653,7 @@ const [showMap, setShowMap] = useState(false)
     }
 
     return base.filter(ev => {
-      if (filters.dateFrom && ev.start_date < filters.dateFrom) return false
+      if (filters.dateFrom && (ev.end_date || ev.start_date) < filters.dateFrom) return false
       if (filters.dateTo   && ev.start_date > filters.dateTo)   return false
       if (filters.genre && !ev.genres?.includes(filters.genre)) return false
       if (filters.categoryId && ev.category_id !== filters.categoryId) return false

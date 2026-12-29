@@ -37,7 +37,7 @@ const getArtist = cache(async (slug: string) => {
 async function getArtistEvents(artistId: string) {
   const sb = getSupabase()
   const today = todayBkk()
-  const SEL = 'id,title,slug,start_date,start_time,is_free,ticket_price_min,ticket_price_max,ticket_url,poster_url,status,venue:venues(id,name,province),event_artists!inner(artist_id)'
+  const SEL = 'id,title,slug,start_date,end_date,start_time,is_free,ticket_price_min,ticket_price_max,ticket_url,poster_url,status,venue:venues(id,name,province),event_artists!inner(artist_id)'
   const base = () => sb
     .from('events')
     .select(SEL)
@@ -47,8 +47,9 @@ async function getArtistEvents(artistId: string) {
 
   // งานที่กำลังจะมา "ทั้งหมด" (ไม่ถูกตัดด้วยงานเก่า) + งานที่ผ่านมาล่าสุด 200 งาน
   const [up, past] = await Promise.all([
-    base().gte('start_date', today).order('start_date', { ascending: true }).limit(100),
-    base().lt('start_date', today).order('start_date', { ascending: false }).limit(200),
+    // รวมงานหลายวันที่กำลังจัดอยู่ (เริ่มไปแล้วแต่ end_date ยังไม่ถึง)
+    base().or(`start_date.gte.${today},end_date.gte.${today}`).order('start_date', { ascending: true }).limit(100),
+    base().lt('start_date', today).or(`end_date.is.null,end_date.lt.${today}`).order('start_date', { ascending: false }).limit(200),
   ])
   // คงลำดับ "ใหม่ → เก่า" เหมือนเดิม (JSON-LD กลับด้านเองให้ใกล้สุดก่อน)
   const rows = [...(up.data || []).reverse(), ...(past.data || [])]
@@ -96,7 +97,7 @@ function ArtistJsonLd({ artist, events }: { artist: any; events: any[] }) {
   const name = artist.name_en || artist.name
   const artistUrl = `https://www.wvrn.app/artists/${encSlug(artist)}`
   const today = todayBkk()
-  events = events.filter((ev: any) => ev.start_date >= today).reverse() // เฉพาะงานที่ยังไม่มาถึง เรียงใกล้สุดก่อน
+  events = events.filter((ev: any) => (ev.end_date || ev.start_date) >= today).reverse() // เฉพาะงานที่ยังไม่มาถึง เรียงใกล้สุดก่อน
 
   const jsonLd: any = {
     '@context': 'https://schema.org',

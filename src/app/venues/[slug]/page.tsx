@@ -36,7 +36,8 @@ const getUpcomingEvents = cache(async (venueId: string) => {
     .select('id,title,slug,start_date,end_date,start_time,is_free,ticket_price_min,ticket_price_max,ticket_url,poster_url,status,event_artists(artist:artists(id,name,slug,image_url))')
     .eq('venue_id', venueId)
     .is('deleted_at', null)
-    .gte('start_date', today)
+    // รวมงานหลายวันที่กำลังจัดอยู่ (เริ่มไปแล้วแต่ end_date ยังไม่ถึง)
+    .or(`start_date.gte.${today},end_date.gte.${today}`)
     .order('start_date', { ascending: true })
   return (data || []).map((ev: any) => ({
     ...ev,

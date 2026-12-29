@@ -67,12 +67,13 @@ export default function VenueDetailClient({ venue, initialEvents, slug }: Props)
 
   useEffect(() => {
     if (!venue) return
-    const today = new Date().toISOString().slice(0, 10)
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
     Promise.all([
       sb.from('events')
         .select('id,title,slug,start_date,start_time,is_free,ticket_price_min,ticket_price_max,poster_url,status,event_artists(artist:artists(id,name,slug,image_url))')
         .eq('venue_id', venue.id).is('deleted_at', null)
-        .lt('start_date', today).order('start_date', { ascending: false }).limit(20),
+        .lt('start_date', today).or(`end_date.is.null,end_date.lt.${today}`) // งานหลายวันที่ยังจัดอยู่ไม่ใช่งานที่ผ่านมา
+        .order('start_date', { ascending: false }).limit(20),
       sb.from('venue_follows').select('user_id', { count: 'exact' }).eq('venue_id', venue.id),
     ]).then(([pastRes, followRes]) => {
       setPastEvents((pastRes.data || []).map((ev: any) => ({
