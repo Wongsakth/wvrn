@@ -25,6 +25,15 @@ function thDate(d: string, opts: Intl.DateTimeFormatOptions) {
   return new Date(`${d}T00:00:00+07:00`).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', ...opts })
 }
 
+// ช่วงวันที่ของงาน: วันเดียว "21 ธ.ค." / หลายวันเดือนเดียวกัน "21–31 ธ.ค." / ข้ามเดือน "28 ธ.ค. – 2 ม.ค."
+function dateRangeTh(start: string, end?: string | null) {
+  if (!end || end <= start) return thDate(start, { day: 'numeric', month: 'short' })
+  if (start.slice(0, 7) === end.slice(0, 7)) {
+    return `${thDate(start, { day: 'numeric' })}–${thDate(end, { day: 'numeric', month: 'short' })}`
+  }
+  return `${thDate(start, { day: 'numeric', month: 'short' })} – ${thDate(end, { day: 'numeric', month: 'short' })}`
+}
+
 function HomeSeo({ todayStr, events, total }: { todayStr: string; events: any[]; total: number }) {
   // งานที่จัดวันนี้ = เริ่มวันนี้ หรือเป็นงานหลายวันที่กำลังจัดอยู่ (start <= วันนี้ <= end)
   const todayEvents = events.filter(e => e.start_date <= todayStr && (e.end_date || e.start_date) >= todayStr).slice(0, 12)
@@ -48,7 +57,7 @@ function HomeSeo({ todayStr, events, total }: { todayStr: string; events: any[];
         {list.map(e => (
           <li key={e.id}>
             <Link href={`/events/${e.slug || e.id}`} className="hover:underline">
-              {thDate(e.start_date, { day: 'numeric', month: 'short' })} · {e.title}
+              {dateRangeTh(e.start_date, e.end_date)} · {e.title}
               {e.venue?.name ? ` · ${e.venue.name}` : ''}
             </Link>
           </li>
