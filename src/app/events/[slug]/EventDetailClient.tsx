@@ -581,19 +581,13 @@ async function reportPhoto(photoId: string) {
                 </div>
 
                 {/* Time */}
-                {event.start_time && !isMulti && (
+                {event.start_time && (
                   <div className="flex items-center gap-2 mb-2">
                     <Clock size={15} className="text-muted" />
                     <span className="text-[14px] text-secondary">
-                      {event.start_time.slice(0,5)} น.
+                      {isRange ? 'ทุกวัน ' : ''}{event.start_time.slice(0,5)} น.
                       {event.end_time && ` – ${event.end_time.slice(0,5)} น.`}
                     </span>
-                  </div>
-                )}
-                {isMulti && (
-                  <div className="flex items-center gap-2 mb-2">
-                    <Clock size={15} className="text-muted" />
-                    <span className="text-[14px] text-secondary">ทุกคืน เริ่ม 19:00 น.</span>
                   </div>
                 )}
 
